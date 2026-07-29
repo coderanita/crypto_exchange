@@ -17,5 +17,5 @@
         @include('emails._button', ['url' => 'mailto:' . $support, 'label' => 'Contact support'])
     @endif
 
-    <p style="margin:22px 0 0;font-size:13px;color:#6b7188;">We appreciate your understanding and are here to help resolve this as quickly as possible.</p>
+    <p style="margin:22px 0 0;font-size:13px;color:#8b90a3;">We appreciate your understanding and are here to help resolve this as quickly as possible.</p>
 @endsection

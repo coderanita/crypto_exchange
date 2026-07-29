@@ -37,10 +37,14 @@ Route::middleware([Admin_Auth::class])->group(function () {
     Route::get('/crypto_deposit', [AdminController::class, 'crypto_deposit']);
     Route::get('/app_depo/{id}', [AdminController::class, 'app_depo']);
     Route::get('/bw_view/{id}', [AdminController::class, 'bw_view']);
+    Route::get('/bw_reject/{id}', [AdminController::class, 'bw_reject']);
+    Route::post('/admin/verify_usdt_tron', [AdminController::class, 'verifyUsdtTron']);
     Route::get('/system_config', [AdminController::class, 'system_config']);
     Route::post('/system_config', [AdminController::class, 'update_system_config']);
+    Route::post('/admin/reset_database', [AdminController::class, 'resetDatabase']);
     Route::get('/bank_info', [AdminController::class, 'bank_info']);
     Route::post('/update_bank', [AdminController::class, 'update_bank']);
+    Route::post('/update_usdt_wallet', [AdminController::class, 'update_usdt_wallet']);
     Route::get('/withrawals', [AdminController::class, 'withrawals']);
     Route::get('/app_withdrawal/{id}', [AdminController::class, 'app_withdrawal']);
     Route::get('/admin_logout', [AdminController::class, 'admin_logout']);
@@ -117,12 +121,18 @@ Route::middleware([Admin_Auth::class])->group(function () {
 Route::get('/login', function () { return view('user.login'); });
 Route::get('/signup', function () { return view('user.register'); });
 Route::post('/signup', [UserController::class, 'signup']);
-Route::get('/signup_continue/{user_id}', function ($user_id) {
-    return view('user.signup_continue', ['user_id' => $user_id]);
-});
-
+Route::get('/signup_continue/{user_id}', [UserController::class, 'showSignupContinue']);
 Route::post('/signup_continue/{user_id}', [UserController::class, 'signup_continue']);
 Route::post('/login', [UserController::class, 'login']);
+
+// Public Contact Us Routes
+Route::get('/contact_us', [UserController::class, 'contactUs']);
+Route::post('/contact_us', [UserController::class, 'contact_Send']);
+Route::post('/contact_Send', [UserController::class, 'contact_Send']);
+
+// Legal Pages
+Route::view('/terms', 'terms');
+Route::view('/privacy', 'privacy');
 
 // Password reset (guest)
 Route::get('/forgot-password', [UserController::class, 'showForgotPassword']);
@@ -146,6 +156,7 @@ Route::middleware([User_Auth::class])->group(function () {
     Route::get('/success_transfer', [UserController::class, 'success_transfer']);
     Route::get('/bank_wire', [UserController::class, 'bank_wire']);
     Route::post('/wire_deposite', [UserController::class, 'wire_deposite']);
+    Route::post('/manual_usdt_deposit', [UserController::class, 'manual_usdt_deposit']);
     Route::post('/upload_bw_proof/{tx_id}', [UserController::class, 'upload_bw_proof']);
     Route::get('/history', [UserController::class, 'history']);
     Route::get('/all_withrawal', [UserController::class, 'all_withrawal']);
@@ -160,7 +171,6 @@ Route::middleware([User_Auth::class])->group(function () {
     Route::get('/api_header_notification', [Api_user::class, 'api_header_notification']);
     Route::get('/api/btc-price', [Api_user::class, 'api_btc_price']);
     Route::get('/export_history', [UserController::class, 'export_history']);
-    Route::get('/contact_us',function () { return view('user.contact_us'); });
     Route::redirect('/crypto_pay', '/deposite_funds');
     Route::get('/transak-test', [TransakController::class, 'show'])->name('transak.test');
     Route::post('/transak/session', [TransakController::class, 'createSession'])
@@ -298,10 +308,13 @@ Route::post('/generate-wallet', [UserController::class, 'generateWallet'])->name
 Route::get('/blockonomics/callback', [BlockonomicsController::class, 'callback'])
     ->middleware('throttle:120,1')
     ->name('blockonomics.callback');
+Route::get('/ipn_callback', [BlockonomicsController::class, 'callback'])
+    ->middleware('throttle:120,1');
+Route::get('/ipn', [BlockonomicsController::class, 'callback'])
+    ->middleware('throttle:120,1');
 
 Route::get('/email-verify', [UserController::class, 'emailVerify'])->name('email_verify');
-
-?>
+Route::post('/resend-verification', [UserController::class, 'resendVerification'])->name('resend_verification');
 
 
 

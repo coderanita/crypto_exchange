@@ -57,16 +57,14 @@ html.dark {
 
     --c-text: #e7e9ef;
     --c-text-muted: #9aa0b4;
-    --c-text-faint: #6b7188;
-
-    --c-primary: #6d5ef6;
-    --c-primary-hover: #5a4be6;
-    --c-primary-soft: rgba(109, 94, 246, 0.14);
+    --c-text-faint: #6b7188;    --c-primary: #1d2beb;
+    --c-primary-hover: #07128f;
+    --c-primary-soft: rgba(29, 43, 235, 0.16);
     --c-primary-contrast: #ffffff;
-    --c-primary-ring: rgba(109, 94, 246, 0.35);
-    --c-primary-glow: rgba(109, 94, 246, 0.45);
+    --c-primary-ring: rgba(29, 43, 235, 0.40);
+    --c-primary-glow: rgba(29, 43, 235, 0.50);
 
-    --c-accent: #22d3ee;
+    --c-accent: #3d4bf7;
     --c-positive: #22c55e;
     --c-negative: #f43f5e;
     --c-warning: #f59e0b;
@@ -76,10 +74,10 @@ html.dark {
     --glass-bg: rgba(18, 21, 31, 0.62);
     --page-radial: radial-gradient(
         1100px 560px at 12% -8%,
-        rgba(109, 94, 246, 0.16),
+        rgba(29, 43, 235, 0.18),
         transparent 60%
     ),
-    radial-gradient(900px 500px at 96% 4%, rgba(34, 211, 238, 0.10), transparent 55%);
+    radial-gradient(900px 500px at 96% 4%, rgba(61, 75, 247, 0.12), transparent 55%);
 }
 
 html.light {
@@ -95,14 +93,14 @@ html.light {
     --c-text-muted: #5b6070;
     --c-text-faint: #8b90a3;
 
-    --c-primary: #5b4be6;
-    --c-primary-hover: #4a3ad4;
-    --c-primary-soft: rgba(91, 75, 230, 0.10);
+    --c-primary: #07128f;
+    --c-primary-hover: #040b5c;
+    --c-primary-soft: rgba(7, 18, 143, 0.10);
     --c-primary-contrast: #ffffff;
-    --c-primary-ring: rgba(91, 75, 230, 0.28);
-    --c-primary-glow: rgba(91, 75, 230, 0.28);
+    --c-primary-ring: rgba(7, 18, 143, 0.28);
+    --c-primary-glow: rgba(7, 18, 143, 0.28);
 
-    --c-accent: #0891b2;
+    --c-accent: #1e2bd6;
     --c-positive: #16a34a;
     --c-negative: #e11d48;
     --c-warning: #d97706;
@@ -112,10 +110,10 @@ html.light {
     --glass-bg: rgba(255, 255, 255, 0.72);
     --page-radial: radial-gradient(
         1100px 560px at 12% -8%,
-        rgba(91, 75, 230, 0.10),
+        rgba(7, 18, 143, 0.12),
         transparent 60%
     ),
-    radial-gradient(900px 500px at 96% 4%, rgba(8, 145, 178, 0.08), transparent 55%);
+    radial-gradient(900px 500px at 96% 4%, rgba(30, 43, 214, 0.08), transparent 55%);
 }
 
 /* ---------------------------------------------------------------------------
@@ -429,4 +427,123 @@ html.light {
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Dark mode logo container */
+    html.dark .brand-logo-card {
+        background-color: #ffffff !important;
+        padding: 4px 10px !important;
+        border-radius: 10px !important;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2) !important;
+    }
+
+    /* Stitch UI Landing System Extensions */
+    .text-gradient {
+        background-image: linear-gradient(135deg, var(--c-primary) 0%, var(--c-accent) 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+
+    .grid-bg {
+        background-image:
+            linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+        background-size: 60px 60px;
+        mask-image: radial-gradient(circle at center, black, transparent 90%);
+        -webkit-mask-image: radial-gradient(circle at center, black, transparent 90%);
+    }
+    html.light .grid-bg {
+        background-image:
+            linear-gradient(to right, rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+    }
+
+    .glow-ambient {
+        position: absolute;
+        width: 700px;
+        height: 700px;
+        background: radial-gradient(circle, var(--c-primary-glow) 0%, transparent 70%);
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 0;
+    }
+
+    .glass-panel {
+        background: var(--glass-bg);
+        backdrop-filter: blur(24px);
+        -webkit-backdrop-filter: blur(24px);
+        border: 1px solid var(--c-border);
+        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.15);
+    }
+
+    .glass-panel-heavy {
+        background: color-mix(in srgb, var(--c-bg-elev) 80%, transparent);
+        backdrop-filter: blur(32px);
+        -webkit-backdrop-filter: blur(32px);
+        border: 1px solid var(--c-border);
+        box-shadow: 0 16px 40px 0 rgba(0, 0, 0, 0.25);
+    }
+
+    .particle {
+        position: absolute;
+        background: var(--c-primary);
+        border-radius: 50%;
+        pointer-events: none;
+        box-shadow: 0 0 10px var(--c-primary), 0 0 20px var(--c-primary);
+    }
+
+    .animated-border {
+        position: relative;
+        border-radius: 1.5rem;
+        z-index: 1;
+    }
+    .animated-border::before {
+        content: "";
+        position: absolute;
+        inset: -1.5px;
+        border-radius: inherit;
+        background: linear-gradient(90deg, rgba(255,255,255,0.08), var(--c-primary), rgba(255,255,255,0.08));
+        z-index: -1;
+        animation: spin-gradient 6s linear infinite;
+        background-size: 200% 100%;
+    }
+    .animated-border > div {
+        border-radius: calc(1.5rem - 1.5px);
+        height: 100%;
+    }
 }
+
+/* Keyframe animations */
+@keyframes float {
+    0% { transform: translateY(0px) rotate(0deg); }
+    50% { transform: translateY(-16px) rotate(1.5deg); }
+    100% { transform: translateY(0px) rotate(0deg); }
+}
+
+.animate-float {
+    animation: float 9s ease-in-out infinite;
+}
+
+@keyframes float-delayed {
+    0% { transform: translateY(0px) rotate(0deg); }
+    50% { transform: translateY(14px) rotate(-1.5deg); }
+    100% { transform: translateY(0px) rotate(0deg); }
+}
+
+.animate-float-delayed {
+    animation: float-delayed 11s ease-in-out infinite;
+}
+
+@keyframes drift {
+    0% { transform: translateY(0) translateX(0) scale(1); opacity: 0; }
+    10% { opacity: 0.8; }
+    90% { opacity: 0.8; }
+    100% { transform: translateY(-100px) translateX(20px) scale(0.5); opacity: 0; }
+}
+
+@keyframes spin-gradient {
+    0% { background-position: 100% 0; }
+    100% { background-position: -100% 0; }
+}
+
+

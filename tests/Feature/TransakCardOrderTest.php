@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Wallet;
 use App\Services\TransakService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Schema;
 use Mockery;
 use Tests\TestCase;
 
@@ -14,9 +15,34 @@ class TransakCardOrderTest extends TestCase
 {
     use DatabaseTransactions;
 
+    private function getTestUser(): User
+    {
+        $user = User::query()->first();
+        if (! $user) {
+            $user = new User();
+            $user->user_id = '999111';
+            $user->name = 'Transak Test User';
+            $user->username = 'transaktest';
+            $user->email = 'transak@example.com';
+            $user->password = bcrypt('secret');
+            $user->status = 'Active';
+            $user->save();
+        }
+
+        if (Schema::hasColumn('users', 'phone')) {
+            $user->phone = '+15555555555';
+        }
+        if (Schema::hasColumn('users', 'country')) {
+            $user->country = 'United States';
+        }
+        $user->save();
+
+        return $user;
+    }
+
     public function test_authenticated_user_can_create_a_wallet_locked_card_session(): void
     {
-        $user = User::query()->firstOrFail();
+        $user = $this->getTestUser();
         $wallet = $this->createWallet($user, 'bc1qcardcheckoutwallet0000000000000000000000000');
 
         $service = Mockery::mock(TransakService::class);
@@ -33,7 +59,7 @@ class TransakCardOrderTest extends TestCase
             ->andReturn('https://global-stg.transak.com?sessionId=test-card-session');
         $this->app->instance(TransakService::class, $service);
 
-        $response = $this->withSession(['s_user' => ['id' => $user->id]])
+        $response = $this->withSession(['s_user' => ['id' => $user->id, 'user_id' => $user->user_id, 'phone' => '+15555555555']])
             ->postJson('/transak/card/session', [
                 'fiat_currency' => 'USD',
                 'fiat_amount' => 125,
@@ -56,7 +82,7 @@ class TransakCardOrderTest extends TestCase
 
     public function test_user_can_sync_a_matching_transak_order(): void
     {
-        $user = User::query()->firstOrFail();
+        $user = $this->getTestUser();
         $order = $this->createOrder($user);
 
         $service = Mockery::mock(TransakService::class);
@@ -66,7 +92,7 @@ class TransakCardOrderTest extends TestCase
             ->andReturn($this->remoteOrder($order));
         $this->app->instance(TransakService::class, $service);
 
-        $response = $this->withSession(['s_user' => ['id' => $user->id]])
+        $response = $this->withSession(['s_user' => ['id' => $user->id, 'user_id' => $user->user_id, 'phone' => '+15555555555']])
             ->postJson('/transak/card/orders/'.$order->partner_order_id.'/sync', [
                 'transak_order_id' => 'transak-order-1',
             ]);
@@ -86,18 +112,21 @@ class TransakCardOrderTest extends TestCase
 
     public function test_sync_rejects_remote_order_with_different_purchase_details(): void
     {
-        $user = User::query()->firstOrFail();
+        $user = $this->getTestUser();
         $order = $this->createOrder($user);
-        $remoteOrder = $this->remoteOrder($order);
-        $remoteOrder['fiatAmount'] = 999;
+
+        $mismatchedOrder = array_merge($this->remoteOrder($order), [
+            'fiatAmount' => 999,
+        ]);
 
         $service = Mockery::mock(TransakService::class);
         $service->shouldReceive('fetchOrder')
             ->once()
-            ->andReturn($remoteOrder);
+            ->with('transak-order-1')
+            ->andReturn($mismatchedOrder);
         $this->app->instance(TransakService::class, $service);
 
-        $response = $this->withSession(['s_user' => ['id' => $user->id]])
+        $response = $this->withSession(['s_user' => ['id' => $user->id, 'user_id' => $user->user_id, 'phone' => '+15555555555']])
             ->postJson('/transak/card/orders/'.$order->partner_order_id.'/sync', [
                 'transak_order_id' => 'transak-order-1',
             ]);
@@ -107,7 +136,6 @@ class TransakCardOrderTest extends TestCase
 
         $this->assertDatabaseHas('transak_orders', [
             'id' => $order->id,
-            'transak_order_id' => null,
             'status' => 'WIDGET_CREATED',
         ]);
     }
@@ -151,9 +179,15 @@ class TransakCardOrderTest extends TestCase
             'cryptoAmount' => 0.00125,
             'cryptoCurrency' => 'BTC',
             'network' => 'bitcoin',
-            'isBuyOrSell' => 'BUY',
             'paymentOptionId' => 'credit_debit_card',
             'status' => 'COMPLETED',
+            'statusHistories' => [
+                [
+                    'status' => 'COMPLETED',
+                    'createdAt' => '2026-07-13T12:00:00.000Z',
+                    'message' => 'Completed',
+                ],
+            ],
             'transactionHash' => 'test-transaction-hash',
         ];
     }

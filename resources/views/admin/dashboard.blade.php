@@ -115,7 +115,7 @@
     (function () {
         function money(v) {
             var n = parseFloat(String(v || '0').replace(/,/g, '')) || 0;
-            return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' USDT';
         }
         function statusBadge(status) {
             var s = String(status);

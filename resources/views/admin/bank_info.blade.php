@@ -102,6 +102,61 @@
                   </div>
               </div>
           </div>
+
+          {{-- USDT Deposit Wallet Settings Card --}}
+          <div class="card mt-4">
+              <div class="card-header border-bottom">
+                  <h4 class="card-title">Manage USDT Deposit Wallet & QR Code</h4>
+              </div>
+              <div class="card-content collapse show">
+                  <div class="card-body">
+                      <form class="form form-horizontal" action="/update_usdt_wallet" method="post" enctype="multipart/form-data">
+                          {{ csrf_field() }}
+                          <div class="form-body">
+                              <div class="form-group row">
+                                  <label class="col-md-3 label-control" for="usdt_network">Crypto Network</label>
+                                  <div class="col-md-9">
+                                      <input type="text" id="usdt_network" class="form-control" value="{{ $usdtWallet->network ?? 'TRC20' }}" name="network" placeholder="e.g. TRC20 / ERC20">
+                                  </div>
+                              </div>
+
+                              <div class="form-group row">
+                                  <label class="col-md-3 label-control" for="usdt_address">USDT Deposit Address</label>
+                                  <div class="col-md-9">
+                                      <input type="text" id="usdt_address" class="form-control font-mono" value="{{ $usdtWallet->address ?? '' }}" name="address" placeholder="Enter USDT receiving wallet address (e.g. T...)">
+                                  </div>
+                              </div>
+
+                              <div class="form-group row">
+                                  <label class="col-md-3 label-control" for="usdt_qr">QR Code Image</label>
+                                  <div class="col-md-9">
+                                      <input type="file" id="usdt_qr" class="form-control" name="qr_code" accept="image/*">
+                                      @if(!empty($usdtWallet->qr_code))
+                                          <div class="mt-2">
+                                              <p class="text-muted mb-1"><small>Current QR Code:</small></p>
+                                              <img src="{{ $usdtWallet->qr_code }}" alt="USDT QR Code" class="img-thumbnail" style="max-height: 140px;">
+                                          </div>
+                                      @endif
+                                  </div>
+                              </div>
+
+                              <div class="form-group row">
+                                  <label class="col-md-3 label-control" for="usdt_instructions">Deposit Instructions</label>
+                                  <div class="col-md-9">
+                                      <textarea class="form-control" name="instructions" id="usdt_instructions" rows="4" placeholder="e.g. Send USDT TRC-20 only. Enter your transaction hash/TxID after completing payment.">{{ $usdtWallet->instructions ?? '' }}</textarea>
+                                  </div>
+                              </div>
+                          </div>
+
+                          <div class="form-actions">
+                              <button type="submit" class="btn btn-success">
+                                  <i class="fa fa-save"></i> Save USDT Wallet
+                              </button>
+                          </div>
+                      </form>
+                  </div>
+              </div>
+          </div>
       </div>
   </div>
 

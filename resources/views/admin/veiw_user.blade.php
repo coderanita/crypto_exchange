@@ -235,7 +235,7 @@
       <div class="col-md-6">
         <div class="form-group">
             <label for="max_withdraw">Wallet Balance</label>
-            <input type="text" id="max_withdraw" class="form-control" name="country" value="Total Balance: ${{ number_format($btcFundInUsd + $u_info->eth_fund  + $u_info->usdt_fund) }}" readonly >
+            <input type="text" id="max_withdraw" class="form-control" name="country" value="Total Balance: {{ number_format($btcFundInUsd + $u_info->eth_fund  + $u_info->usdt_fund) }} USDT" readonly >
         </div>
 
         <br>
@@ -244,17 +244,17 @@
             @php
                 
             @endphp
-            <input type="text" id="max_withdraw" class="form-control" name="country" value="Total Balance: ${{ number_format( $admin_amount) }}" readonly >
+            <input type="text" id="max_withdraw" class="form-control" name="country" value="Total Balance: {{ number_format( $admin_amount) }} USDT" readonly >
         </div>
         <br>
         <div class="form-group">
             <label for="max_withdraw">Real Deposit Amount</label>
-            <input type="text" id="max_withdraw" class="form-control" name="country" value="Total Balance: ${{ number_format($real_amount) }}" readonly >
+            <input type="text" id="max_withdraw" class="form-control" name="country" value="Total Balance: {{ number_format($real_amount) }} USDT" readonly >
         </div>
         <br>
         <div class="form-group">
             <label for="max_withdraw">Transfered Fund Amount</label>
-            <input type="text" id="max_withdraw" class="form-control" name="country" value="Total Balacne: ${{ number_format($fund_transfer) }}" readonly >
+            <input type="text" id="max_withdraw" class="form-control" name="country" value="Total Balance: {{ number_format($fund_transfer) }} USDT" readonly >
         </div>
         <hr>
         <?php
@@ -343,13 +343,13 @@
                                             
                                             <td>
                                                 @if (strtolower($wallet->currency) == 'btc')
-                                                    ${{ number_format($btcFundInUsd ) }}
+                                                    {{ number_format($btcFundInUsd ) }} USDT
                                                 @elseif (strtolower($wallet->currency) == 'eth')
-                                                    ${{ number_format($u_info->eth_fund) }}
+                                                    {{ number_format($u_info->eth_fund) }} USDT
                                                 @elseif (strtolower($wallet->currency) == 'usdttrc20')
-                                                    ${{ number_format($u_info->usdt_fund) }}
+                                                    {{ number_format($u_info->usdt_fund) }} USDT
                                                 @else
-                                                    $0.00
+                                                    0.00 USDT
                                                 @endif
                                             </td>
 

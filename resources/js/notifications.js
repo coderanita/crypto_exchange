@@ -1,3 +1,25 @@
+function getSeenNotificationId() {
+    try {
+        return parseInt(localStorage.getItem('ncs_seen_notification_id') || '0', 10);
+    } catch (e) {
+        return 0;
+    }
+}
+
+function markNotificationsSeen(latestId) {
+    try {
+        if (latestId) {
+            localStorage.setItem('ncs_seen_notification_id', String(latestId));
+        }
+        const count = document.querySelector('[data-notification-count]');
+        if (count) {
+            count.textContent = '';
+            count.classList.add('hidden');
+            count.classList.remove('grid');
+        }
+    } catch (e) {}
+}
+
 function notificationLink(notification) {
     const link = document.createElement('a');
     link.href = '/notifications';
@@ -39,9 +61,7 @@ function setEmptyState(list, message) {
 
 export function initNotifications() {
     const list = document.querySelector('[data-notification-list]');
-    if (!list || list.dataset.loading) return;
-
-    list.dataset.loading = 'true';
+    if (!list) return;
 
     fetch(list.dataset.url, {
         credentials: 'same-origin',
@@ -54,11 +74,34 @@ export function initNotifications() {
         .then((notifications) => {
             const items = Array.isArray(notifications) ? notifications : [];
             const count = document.querySelector('[data-notification-count]');
+            const seenId = getSeenNotificationId();
 
-            if (count && items.length) {
-                count.textContent = String(items.length);
-                count.classList.remove('hidden');
-                count.classList.add('grid');
+            const latestId = items.length ? Math.max(...items.map((n) => n.id || 0)) : 0;
+            const unreadItems = items.filter((n) => (n.id || 0) > seenId);
+
+            // If user is currently viewing /notifications page, mark all as seen right away
+            if (window.location.pathname.startsWith('/notifications')) {
+                markNotificationsSeen(latestId);
+            } else if (count) {
+                if (unreadItems.length > 0) {
+                    count.textContent = String(unreadItems.length);
+                    count.classList.remove('hidden');
+                    count.classList.add('grid');
+                } else {
+                    count.textContent = '';
+                    count.classList.add('hidden');
+                    count.classList.remove('grid');
+                }
+            }
+
+            // Attach click handler to bell dropdown button to clear red badge on view
+            const dropdownWrapper = count ? count.closest('[data-dropdown]') : null;
+            const bellBtn = dropdownWrapper ? dropdownWrapper.querySelector('[data-dropdown-trigger]') : null;
+            if (bellBtn && !bellBtn.dataset.seenListener) {
+                bellBtn.dataset.seenListener = 'true';
+                bellBtn.addEventListener('click', () => {
+                    markNotificationsSeen(latestId);
+                });
             }
 
             if (!items.length) {

@@ -4,11 +4,13 @@
     use App\Models\Bank;
     use App\Models\Wallet;
     use App\Models\TransakOrder;
+    use App\Models\CompanyWallet;
 
     $p_data = User::where('id', session('s_user')['id'])->first();
     $a_c    = Accesscontrol::where('id', 1)->first();
     $data   = User::where('user_id', session('s_user')['user_id'])->first();
     $bank   = Bank::find(1);
+    $usdtCompanyWallet = CompanyWallet::where('currency', 'USDT')->first();
     $btcWallet = Wallet::where('user_id', session('s_user')['user_id'])
         ->where('currency', 'btc')
         ->latest('id')
@@ -53,11 +55,14 @@
         <div class="seg mb-6 max-w-full overflow-x-auto no-scrollbar">
             @if($cryptoOn)
                 <button type="button" class="seg-tab" data-tab-btn="crypto" data-tab-active>
-                    <x-icon name="wallet" class="h-4 w-4"/> Cryptocurrency
+                    <x-icon name="wallet" class="h-4 w-4"/> BTC
+                </button>
+                <button type="button" class="seg-tab" data-tab-btn="usdt">
+                    <x-icon name="wallet" class="h-4 w-4 text-positive"/> USDT
                 </button>
                 <button type="button" class="seg-tab" data-tab-btn="card">
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h2"/></svg>
-                    Pay by Card
+                    Credit card
                 </button>
             @endif
             @if($bankOn)
@@ -82,7 +87,7 @@
                             <div>
                                 <p class="mb-1 text-[11px] font-bold uppercase tracking-[0.18em] text-primary">Crypto deposit</p>
                                 <h3 class="text-xl font-bold">Bitcoin receiving wallet</h3>
-                                <p class="mt-1 text-sm text-muted">Your private address for secure BTC deposits.</p>
+                                <p class="mt-1 text-sm text-muted">Your receiving address for secure BTC deposits.</p>
                             </div>
                         </div>
                         <span class="inline-flex w-fit items-center gap-2 rounded-full border border-positive/20 bg-positive/10 px-3 py-1.5 text-xs font-semibold text-positive">
@@ -165,112 +170,172 @@
                             <div>
                                 <p class="mb-1 text-[11px] font-bold uppercase tracking-[0.18em] text-primary">Fiat on-ramp</p>
                                 <h3 class="text-xl font-bold">Buy Bitcoin with a card</h3>
-                                <p class="mt-1 text-sm text-muted">Pay by debit or credit card through the secure Transak widget.</p>
+                                <p class="mt-1 text-sm text-muted">Pay by debit or credit card through secure BitPay checkout.</p>
                             </div>
                         </div>
                         <span class="inline-flex w-fit items-center gap-2 rounded-full border border-line bg-bg-elev px-3 py-1.5 text-xs font-semibold text-muted">
-                            <x-icon name="shield" class="h-3.5 w-3.5 text-positive" /> Secured checkout
+                            <x-icon name="shield" class="h-3.5 w-3.5 text-positive" /> BitPay Secured
                         </span>
                     </div>
 
                     <div id="card-wallet-gate" class="{{ $btcWallet ? 'hidden' : '' }} mt-7 rounded-xl border border-warning/25 bg-warning/10 p-6 text-center">
                         <span class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-warning/15 text-warning"><x-icon name="wallet" class="h-7 w-7"/></span>
                         <h4 class="mt-4 text-lg font-bold">Create your BTC wallet first</h4>
-                        <p class="mx-auto mt-2 max-w-md text-sm leading-6 text-muted">Transak needs your personal Bitcoin receiving address before it can deliver purchased BTC.</p>
+                        <p class="mx-auto mt-2 max-w-md text-sm leading-6 text-muted">A personal Bitcoin receiving address is required before buying Bitcoin with a card.</p>
                         <button type="button" id="open-crypto-wallet" class="btn-gradient mt-5 px-5">Generate BTC wallet</button>
                     </div>
 
                     <div id="card-payment-content" class="{{ $btcWallet ? '' : 'hidden' }} mt-7">
-                        <div class="flex items-start gap-3 rounded-xl border border-positive/20 bg-positive/10 px-4 py-3.5">
+                        <div class="flex items-start gap-3 rounded-xl border border-positive/20 bg-positive/10 px-4 py-3.5 max-w-xl mx-auto">
                             <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-positive/15 text-positive"><x-icon name="shield" class="h-5 w-5"/></span>
                             <div class="min-w-0">
                                 <p class="text-sm font-semibold text-content">Always use this generated BTC wallet</p>
-                                <p class="mt-1 text-xs leading-5 text-muted">Your destination is locked in Transak so purchased Bitcoin is delivered to the wallet already linked to this account.</p>
+                                <p class="mt-1 text-xs leading-5 text-muted">Your destination wallet address is automatically linked to your account.</p>
                                 <code id="card-wallet-address" class="mt-2 block truncate font-mono text-xs text-positive">{{ $btcWallet?->address ?? '' }}</code>
                             </div>
                         </div>
 
-                        <div class="mt-5 grid gap-5 xl:grid-cols-[340px_minmax(0,1fr)]">
-                            <div class="rounded-xl border border-line bg-bg-elev p-5">
-                                <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-faint">Purchase details</p>
-                                <form id="card-payment-form" class="mt-4 space-y-4">
-                                    @csrf
-                                    <div>
-                                        <label for="card-fiat-currency" class="field-label">Pay with</label>
-                                        <div class="relative">
-                                            <select id="card-fiat-currency" name="fiat_currency" class="select" required>
-                                                <option value="USD">US Dollar (USD)</option>
-                                                <option value="INR">Indian Rupee (INR)</option>
-                                                <option value="EUR">Euro (EUR)</option>
-                                            </select>
-                                            <x-icon name="chevron" class="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
-                                        </div>
+                        <div class="mt-6 max-w-xl mx-auto rounded-xl border border-line bg-bg-elev p-6 sm:p-8">
+                            <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-faint">Purchase details</p>
+                            <form id="card-payment-form" class="mt-4 space-y-5">
+                                @csrf
+                                <div>
+                                    <label for="card-fiat-currency" class="field-label">Pay with</label>
+                                    <div class="relative">
+                                        <select id="card-fiat-currency" name="fiat_currency" class="select" required>
+                                            <option value="USD">US Dollar (USD)</option>
+                                            <option value="EUR">Euro (EUR)</option>
+                                            <option value="GBP">British Pound (GBP)</option>
+                                            <option value="INR">Indian Rupee (INR)</option>
+                                        </select>
+                                        <x-icon name="chevron" class="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
                                     </div>
-                                    <div>
-                                        <label for="card-fiat-amount" class="field-label">Amount</label>
-                                        <div class="relative">
-                                            <span id="card-currency-symbol" class="pointer-events-none absolute inset-y-0 left-0 grid w-11 place-items-center text-sm font-semibold text-muted">$</span>
-                                            <input id="card-fiat-amount" name="fiat_amount" type="number" min="10" max="10000" step="0.01" value="100" class="input pl-11 text-lg font-semibold tnum" required>
-                                        </div>
-                                        <p class="mt-1.5 text-xs text-faint">The amount and BTC destination are locked for this checkout.</p>
-                                    </div>
-                                    <button id="card-payment-submit" type="submit" class="btn-gradient w-full py-3">
-                                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
-                                        <span data-card-button-label>Continue to secure payment</span>
-                                    </button>
-                                </form>
-                                <div id="card-payment-message" role="status" aria-live="polite" class="mt-4 hidden rounded-xl border px-4 py-3 text-sm"></div>
-                                <div class="mt-5 space-y-2 border-t border-line pt-4 text-xs text-muted">
-                                    <p class="flex items-center gap-2"><span class="h-1.5 w-1.5 rounded-full bg-positive"></span> Card details stay inside Transak</p>
-                                    <p class="flex items-center gap-2"><span class="h-1.5 w-1.5 rounded-full bg-positive"></span> Destination wallet cannot be changed</p>
-                                    <p class="flex items-center gap-2"><span class="h-1.5 w-1.5 rounded-full bg-positive"></span> Status is verified by Laravel</p>
                                 </div>
+                                <div>
+                                    <label for="card-fiat-amount" class="field-label">Amount</label>
+                                    <div class="relative">
+                                        <span id="card-currency-symbol" class="pointer-events-none absolute inset-y-0 left-0 grid w-11 place-items-center text-sm font-semibold text-muted">$</span>
+                                        <input id="card-fiat-amount" name="fiat_amount" type="number" min="10" max="10000" step="0.01" value="100" class="input pl-11 text-lg font-semibold tnum" required>
+                                    </div>
+                                    <p class="mt-1.5 text-xs text-faint">Your generated BTC receiving address will be automatically pre-filled in BitPay.</p>
+                                </div>
+                                <button id="card-payment-submit" type="submit" class="btn-gradient w-full py-3.5 text-sm font-semibold flex items-center justify-center gap-2">
+                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+                                    <span data-card-button-label>Continue to secure payment ↗</span>
+                                </button>
+                            </form>
+                            <div id="card-payment-message" role="status" aria-live="polite" class="mt-4 hidden rounded-xl border px-4 py-3 text-sm"></div>
+                            <div class="mt-5 space-y-2 border-t border-line pt-4 text-xs text-muted">
+                                <p class="flex items-center gap-2"><span class="h-1.5 w-1.5 rounded-full bg-positive"></span> Card processing powered securely by BitPay</p>
+                                <p class="flex items-center gap-2"><span class="h-1.5 w-1.5 rounded-full bg-positive"></span> Purchased BTC is delivered directly to your locked wallet</p>
+                                <p class="flex items-center gap-2"><span class="h-1.5 w-1.5 rounded-full bg-positive"></span> Opens in a new secure browser tab</p>
                             </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        @endif
 
-                            <div id="card-widget-shell" class="hidden min-w-0 overflow-hidden rounded-xl border border-line bg-bg-elev">
-                                <div class="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
-                                    <div>
-                                        <p class="text-sm font-semibold">Transak secure checkout</p>
-                                        <p id="card-widget-status" class="mt-0.5 text-xs text-muted">Preparing your session</p>
-                                    </div>
-                                    <button id="card-new-session" type="button" class="btn-outline hidden px-3 py-2 text-xs">Start again</button>
-                                </div>
-                                <iframe id="card-transak-frame" class="h-[720px] w-full border-0 bg-white" title="Transak card payment widget" allow="camera; microphone; payment; clipboard-read; clipboard-write" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        {{-- ============ USDT TRC20 MANUAL PANEL ============ --}}
+        @if($cryptoOn)
+        <div data-tab-panel="usdt" class="hidden">
+            <div class="card overflow-hidden">
+                <div class="h-1 bg-brand-gradient" aria-hidden="true"></div>
+                <div class="p-6 sm:p-8">
+                    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div class="flex items-center gap-4">
+                            <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-positive/20 bg-positive/10 text-positive shadow-soft">
+                                <x-icon name="wallet" class="h-6 w-6"/>
+                            </span>
+                            <div>
+                                <p class="mb-1 text-[11px] font-bold uppercase tracking-[0.18em] text-positive">Crypto Deposit</p>
+                                <h3 class="text-xl font-bold">USDT ({{ $usdtCompanyWallet->network ?? 'TRC-20' }}) Deposit Wallet</h3>
+                                <p class="mt-1 text-sm text-muted">Scan QR or copy address to transfer USDT, then submit your TxID below.</p>
                             </div>
+                        </div>
+                        <span class="inline-flex w-fit items-center gap-2 rounded-full border border-positive/20 bg-positive/10 px-3 py-1.5 text-xs font-semibold text-positive">
+                            <span class="h-1.5 w-1.5 rounded-full bg-positive shadow-[0_0_10px_var(--c-positive)]" aria-hidden="true"></span>
+                            {{ $usdtCompanyWallet->network ?? 'TRC-20' }} Network
+                        </span>
+                    </div>
 
-                            <div id="card-widget-placeholder" class="grid min-h-80 place-items-center rounded-xl border border-dashed border-line bg-bg-elev p-8 text-center">
-                                <div class="max-w-sm">
-                                    <span class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-primary-soft text-primary"><svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></span>
-                                    <h4 class="mt-4 font-semibold">Enter an amount to begin</h4>
-                                    <p class="mt-2 text-sm leading-6 text-muted">A single-use Transak checkout will open here with your BTC wallet already locked.</p>
+                    @if($usdtCompanyWallet && !empty($usdtCompanyWallet->address))
+                        <div class="mt-6 grid gap-6 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center rounded-xl border border-line bg-bg-elev p-5 sm:p-6">
+                            @if(!empty($usdtCompanyWallet->qr_code))
+                                <div class="relative mx-auto w-fit bg-white p-3 shadow-[0_18px_50px_-20px_rgba(0,0,0,0.75)]">
+                                    <span class="absolute -left-1 -top-1 h-5 w-5 border-l-2 border-t-2 border-primary" aria-hidden="true"></span>
+                                    <span class="absolute -right-1 -top-1 h-5 w-5 border-r-2 border-t-2 border-primary" aria-hidden="true"></span>
+                                    <span class="absolute -bottom-1 -left-1 h-5 w-5 border-b-2 border-l-2 border-primary" aria-hidden="true"></span>
+                                    <span class="absolute -bottom-1 -right-1 h-5 w-5 border-b-2 border-r-2 border-primary" aria-hidden="true"></span>
+                                    <img src="{{ $usdtCompanyWallet->qr_code }}" alt="USDT Deposit QR Code" class="block h-44 w-44 bg-white [image-rendering:pixelated] sm:h-48 sm:w-48">
                                 </div>
+                            @endif
+
+                            <div class="min-w-0 flex-1 space-y-4">
+                                <div>
+                                    <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-faint">USDT Deposit Address ({{ $usdtCompanyWallet->network ?? 'TRC-20' }})</p>
+                                    <div class="mt-2 flex flex-col gap-2 sm:flex-row sm:items-stretch">
+                                        <input id="usdt-company-address" type="text" readonly value="{{ $usdtCompanyWallet->address }}" class="input tnum min-w-0 flex-1 font-mono text-xs sm:text-sm" aria-label="USDT deposit address">
+                                        <button type="button" id="copy-usdt-company-address" onclick="navigator.clipboard.writeText('{{ $usdtCompanyWallet->address }}'); this.querySelector('.copy-txt').innerText = 'Copied!';" class="btn-outline shrink-0 px-4">
+                                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                                            <span class="copy-txt">Copy address</span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                @if(!empty($usdtCompanyWallet->instructions))
+                                    <div class="rounded-lg border border-line/60 bg-bg/50 p-3.5 text-xs leading-5 text-muted">
+                                        <strong class="text-content font-semibold">Important Notes:</strong>
+                                        <p class="mt-1">{!! nl2br(e($usdtCompanyWallet->instructions)) !!}</p>
+                                    </div>
+                                @endif
                             </div>
                         </div>
 
-                        @if($cardOrders->isNotEmpty())
-                            <div class="mt-6 rounded-xl border border-line bg-bg-elev p-5">
-                                <div class="flex items-center justify-between gap-3">
-                                    <p class="text-sm font-semibold">Recent card purchases</p>
-                                    <a href="/history" class="text-xs font-semibold text-primary hover:text-accent">View history</a>
-                                </div>
-                                <div class="mt-3 divide-y divide-line">
-                                    @foreach($cardOrders as $cardOrder)
-                                        @php
-                                            $cardComplete = $cardOrder->status === 'COMPLETED';
-                                            $cardFailed = in_array($cardOrder->status, ['FAILED', 'CANCELLED', 'EXPIRED', 'REFUNDED', 'SESSION_FAILED'], true);
-                                        @endphp
-                                        <div class="flex items-center justify-between gap-4 py-3 text-sm">
-                                            <div class="min-w-0">
-                                                <p class="font-medium">{{ $cardOrder->fiat_currency }} {{ number_format((float) $cardOrder->fiat_amount, 2) }} card purchase</p>
-                                                <p class="mt-1 truncate font-mono text-[11px] text-faint">{{ $cardOrder->transak_order_id ?: $cardOrder->partner_order_id }}</p>
-                                            </div>
-                                            <span class="{{ $cardComplete ? 'badge-positive' : ($cardFailed ? 'badge-negative' : 'badge-warning') }}">{{ str_replace('_', ' ', $cardOrder->status) }}</span>
+                        {{-- Manual USDT Deposit Submission Form --}}
+                        <div class="mt-7 rounded-xl border border-line bg-bg-elev p-6">
+                            <h4 class="text-base font-bold text-content mb-4 flex items-center gap-2">
+                                <x-icon name="shield" class="h-5 w-5 text-positive"/> Submit Deposit Details for Verification
+                            </h4>
+                            <form action="/manual_usdt_deposit" method="POST" enctype="multipart/form-data" class="space-y-4">
+                                @csrf
+                                <div class="grid gap-4 sm:grid-cols-2">
+                                    <div>
+                                        <label for="usdt_amount" class="field-label">Deposit Amount (USDT)</label>
+                                        <div class="relative">
+                                            <input type="number" step="0.01" min="1" id="usdt_amount" name="amount" class="input pr-16 font-semibold tnum" placeholder="e.g. 500.00" required>
+                                            <span class="pointer-events-none absolute inset-y-0 right-0 grid w-14 place-items-center text-xs font-bold text-positive">USDT</span>
                                         </div>
-                                    @endforeach
+                                    </div>
+                                    <div>
+                                        <label for="usdt_txid" class="field-label">Transaction Hash / TxID</label>
+                                        <input type="text" id="usdt_txid" name="transaction_id" class="input font-mono text-xs sm:text-sm" placeholder="Paste your Tronscan / blockchain TxID" required>
+                                    </div>
                                 </div>
-                            </div>
-                        @endif
-                    </div>
+
+                                <div>
+                                    <label for="usdt_proof" class="field-label">Payment Proof / Screenshot (Optional)</label>
+                                    <input type="file" id="usdt_proof" name="depo_proof" accept="image/*" class="input py-2 text-xs">
+                                </div>
+
+                                <div>
+                                    <label for="usdt_notes" class="field-label">Additional Notes (Optional)</label>
+                                    <input type="text" id="usdt_notes" name="notes" class="input text-sm" placeholder="e.g. Sent from TrustWallet">
+                                </div>
+
+                                <button type="submit" class="btn-gradient mt-2 py-3 px-6 text-sm font-bold">
+                                    Submit USDT Deposit Request
+                                </button>
+                            </form>
+                        </div>
+                    @else
+                        <div class="mt-7 rounded-xl border border-warning/25 bg-warning/10 p-6 text-center">
+                            <span class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-warning/15 text-warning"><x-icon name="wallet" class="h-7 w-7"/></span>
+                            <h4 class="mt-4 text-lg font-bold">USDT Receiving Address Not Configured Yet</h4>
+                            <p class="mx-auto mt-2 max-w-md text-sm leading-6 text-muted">The administrator has not configured a public USDT receiving wallet yet. Please check back soon or use standard Bitcoin deposit.</p>
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>
@@ -326,8 +391,12 @@
                             <input type="text" name="amount" id="amount" placeholder="Enter the amount" class="input tnum" required>
                         </div>
                         <div>
+                            <label class="field-label" for="tranx_id">Transaction ID / Reference No.</label>
+                            <input type="text" name="tranx_id" id="tranx_id" placeholder="e.g. TXN987654321 or UTR Ref No." class="input tnum">
+                        </div>
+                        <div>
                             <label class="field-label" for="notes">Notes</label>
-                            <input type="text" name="notes" id="notes" placeholder="Reference / notes" class="input" required>
+                            <input type="text" name="notes" id="notes" placeholder="Reference / notes" class="input">
                         </div>
                         <div>
                             <label class="field-label" for="depo_proof">Upload receipt</label>
@@ -350,6 +419,7 @@
 @endsection
 
 @push('scripts')
+<script src="https://cdn.transak.com/js/sdk/v1.1/transak.js"></script>
 <script>
     const generateBtcButton = document.getElementById('generate-btc-address');
     const generateBtcLabel = document.getElementById('generate-btc-label');
@@ -433,24 +503,12 @@
         const currency = document.getElementById('card-fiat-currency');
         const currencySymbol = document.getElementById('card-currency-symbol');
         const message = document.getElementById('card-payment-message');
-        const shell = document.getElementById('card-widget-shell');
-        const placeholder = document.getElementById('card-widget-placeholder');
-        const frame = document.getElementById('card-transak-frame');
-        const widgetStatus = document.getElementById('card-widget-status');
-        const newSession = document.getElementById('card-new-session');
-        let partnerOrderId = null;
-        let expiryTimer = null;
-        let verificationTimer = null;
+        const cardWalletAddress = document.getElementById('card-wallet-address');
 
-        const currencySymbols = { USD: '$', INR: '₹', EUR: '€' };
+        const currencySymbols = { USD: '$', INR: '₹', EUR: '€', GBP: '£' };
 
         function setCurrencySymbol() {
             currencySymbol.textContent = currencySymbols[currency.value] || currency.value;
-        }
-
-        function setLoading(loading) {
-            submit.disabled = loading;
-            buttonLabel.textContent = loading ? 'Creating secure checkout…' : 'Continue to secure payment';
         }
 
         function showMessage(text, type) {
@@ -462,149 +520,27 @@
                     : 'border-warning/30 bg-warning/10 text-warning');
         }
 
-        function trustedTransakOrigin(origin) {
-            try {
-                const url = new URL(origin);
-                return url.protocol === 'https:' && (url.hostname === 'transak.com' || url.hostname.endsWith('.transak.com'));
-            } catch (error) {
-                return false;
-            }
-        }
-
-        function transakOrderId(payload) {
-            if (!payload || typeof payload !== 'object') return null;
-            const data = payload.data && typeof payload.data === 'object' ? payload.data : payload;
-            const order = data.orderData && typeof data.orderData === 'object' ? data.orderData : data;
-            return order.id || order._id || order.orderId || null;
-        }
-
-        async function syncOrder(orderId) {
-            if (!partnerOrderId || !orderId) return;
-
-            widgetStatus.textContent = 'Verifying order status with Transak…';
-
-            try {
-                const response = await fetch(@json(url('/transak/card/orders')) + '/' + encodeURIComponent(partnerOrderId) + '/sync', {
-                    method: 'POST',
-                    credentials: 'same-origin',
-                    headers: {
-                        'Accept': 'application/json',
-                        'Content-Type': 'application/json',
-                        'X-Requested-With': 'XMLHttpRequest',
-                        'X-CSRF-TOKEN': @json(csrf_token())
-                    },
-                    body: JSON.stringify({ transak_order_id: orderId })
-                });
-                const data = await response.json().catch(function () { return {}; });
-
-                if (!response.ok) throw new Error(data.message || 'Unable to verify the card purchase yet.');
-
-                const completed = data.status === 'COMPLETED';
-                widgetStatus.textContent = completed ? 'Purchase completed and saved to history' : 'Purchase saved — status: ' + data.status.replaceAll('_', ' ').toLowerCase();
-                showMessage(completed
-                    ? 'Card purchase completed. The order is saved in your transaction history and profile.'
-                    : 'Your card purchase is saved and still being processed by Transak.', completed ? 'success' : 'pending');
-                return data;
-            } catch (error) {
-                widgetStatus.textContent = 'Status verification pending';
-                showMessage(error.message || 'The purchase is saved, but its latest status could not be verified yet.', 'pending');
-                return null;
-            }
-        }
-
-        function pollOrderUntilSettled(orderId) {
-            window.clearInterval(verificationTimer);
-            let attempts = 0;
-
-            verificationTimer = window.setInterval(async function () {
-                attempts++;
-                const order = await syncOrder(orderId);
-                const terminal = order && ['COMPLETED', 'FAILED', 'CANCELLED', 'EXPIRED', 'REFUNDED'].includes(order.status);
-
-                if (terminal || attempts >= 12) {
-                    window.clearInterval(verificationTimer);
-                }
-            }, 10000);
-        }
-
-        async function createCardSession() {
-            setLoading(true);
-            message.classList.add('hidden');
-            widgetStatus.textContent = 'Creating secure checkout…';
-
-            try {
-                const response = await fetch(@json(route('transak.card.session')), {
-                    method: 'POST',
-                    credentials: 'same-origin',
-                    headers: {
-                        'Accept': 'application/json',
-                        'Content-Type': 'application/json',
-                        'X-Requested-With': 'XMLHttpRequest',
-                        'X-CSRF-TOKEN': @json(csrf_token())
-                    },
-                    body: JSON.stringify({
-                        fiat_currency: currency.value,
-                        fiat_amount: form.fiat_amount.value
-                    })
-                });
-                const data = await response.json().catch(function () { return {}; });
-
-                if (!response.ok || !data.widgetUrl || !data.partnerOrderId) {
-                    throw new Error(data.message || 'Unable to create the Transak checkout.');
-                }
-
-                partnerOrderId = data.partnerOrderId;
-                frame.src = data.widgetUrl;
-                shell.classList.remove('hidden');
-                placeholder.classList.add('hidden');
-                newSession.classList.remove('hidden');
-                widgetStatus.textContent = 'Secure checkout loading…';
-                showMessage('Checkout created. Your BTC destination wallet is locked for this purchase.', 'success');
-
-                window.clearTimeout(expiryTimer);
-                expiryTimer = window.setTimeout(function () {
-                    widgetStatus.textContent = 'Session expired — start a new checkout';
-                    showMessage('This single-use Transak session expired. Start again to continue.', 'error');
-                }, 5 * 60 * 1000);
-            } catch (error) {
-                widgetStatus.textContent = 'Checkout unavailable';
-                showMessage(error.message || 'Unable to create the Transak checkout.', 'error');
-            } finally {
-                setLoading(false);
-            }
-        }
-
         currency.addEventListener('change', setCurrencySymbol);
+
         form.addEventListener('submit', function (event) {
             event.preventDefault();
-            createCardSession();
-        });
-        newSession.addEventListener('click', createCardSession);
-        frame.addEventListener('load', function () {
-            widgetStatus.textContent = 'Checkout ready — complete payment securely';
-        });
-        window.addEventListener('message', function (event) {
-            if (event.source !== frame.contentWindow || !trustedTransakOrigin(event.origin)) return;
 
-            const eventId = event.data?.event_id;
-            const orderId = transakOrderId(event.data);
-
-            if (eventId === 'TRANSAK_ORDER_CREATED') {
-                widgetStatus.textContent = 'Order created — awaiting card payment';
-                syncOrder(orderId);
+            const userBtcAddr = cardWalletAddress ? cardWalletAddress.textContent.trim() : '';
+            if (!userBtcAddr) {
+                showMessage('Please generate a BTC wallet first before proceeding.', 'error');
+                return;
             }
 
-            if (eventId === 'TRANSAK_ORDER_SUCCESSFUL') {
-                widgetStatus.textContent = 'Payment submitted — verifying delivery';
-                syncOrder(orderId);
-                if (orderId) pollOrderUntilSettled(orderId);
-            }
+            const fiatCurr = (currency.value || 'USD').toLowerCase();
+            const bitpayUrl = 'https://www.bitpay.com/buy-bitcoin'
+                + '?fiat_currency=' + encodeURIComponent(fiatCurr)
+                + '&crypto_currency=btc'
+                + '&crypto_chain=btc'
+                + '&crypto_address=' + encodeURIComponent(userBtcAddr)
+                + '&transaction_method=credit_card';
 
-            if (eventId === 'TRANSAK_ORDER_FAILED' || eventId === 'TRANSAK_ORDER_CANCELLED') {
-                widgetStatus.textContent = 'Payment was not completed';
-                showMessage('The Transak payment was cancelled or failed. You can safely start a new checkout.', 'error');
-                syncOrder(orderId);
-            }
+            showMessage('Opening BitPay secure checkout in a new tab…', 'success');
+            window.open(bitpayUrl, '_blank', 'noopener,noreferrer');
         });
 
         setCurrencySymbol();

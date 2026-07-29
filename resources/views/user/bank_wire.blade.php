@@ -68,8 +68,12 @@
                     <input type="text" name="amount" id="amount" placeholder="Enter the amount" class="input tnum" required>
                 </div>
                 <div>
+                    <label class="field-label" for="tranx_id">Transaction ID / Reference No.</label>
+                    <input type="text" name="tranx_id" id="tranx_id" placeholder="e.g. TXN987654321 or UTR Ref No." class="input tnum">
+                </div>
+                <div>
                     <label class="field-label" for="notes">Notes</label>
-                    <input type="text" name="notes" id="notes" placeholder="Reference / notes" class="input" required>
+                    <input type="text" name="notes" id="notes" placeholder="Reference / notes" class="input">
                 </div>
                 <div>
                     <label class="field-label" for="depo_proof">Upload receipt</label>

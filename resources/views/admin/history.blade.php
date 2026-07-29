@@ -62,7 +62,7 @@
                                  <td>
     {{ $data->user?->name ?? 'NULL' }}
 </td>
-                                  <td>$ {{ number_format($data->amount) }}</td>
+                                  <td>{{ number_format($data->amount) }} USDT</td>
                                   <td> {{ $data->subject }}</td>
                                   <td>
     @if ($data->status == 'Debit')

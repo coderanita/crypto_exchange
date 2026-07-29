@@ -22,13 +22,15 @@
     <div class="flex items-center justify-between gap-2 px-5 h-16 border-b border-line shrink-0">
         <a href="/admin_dashboard" class="flex items-center gap-2.5 min-w-0">
             @if($brandLogo)
-                <img src="{{ asset($brandLogo) }}" alt="{{ $brandName }}" class="h-8 w-auto max-w-[130px] object-contain">
+                <div class="brand-logo-card flex items-center justify-center transition-all">
+                    <img src="{{ asset($brandLogo) }}?v={{ filemtime(public_path($brandLogo)) }}" alt="{{ $brandName }}" class="h-8 max-h-8 w-auto max-w-[170px] object-contain">
+                </div>
             @else
                 <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-gradient shadow-glow">
                     <span class="font-display text-base font-extrabold text-white">{{ strtoupper(substr($brandName,0,1)) }}</span>
                 </span>
+                <span class="font-display text-[13px] font-extrabold truncate text-primary">{{ $brandName }}</span>
             @endif
-            <span class="font-display text-[13px] font-extrabold truncate text-primary">Admin</span>
         </a>
         <button data-sidebar-close class="lg:hidden grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-surface" aria-label="Close menu">
             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -77,7 +79,6 @@
                         <a href="/deposits" class="{{ $subBase }} {{ $active('deposits') ? $subActive : $subIdle }}">Deposits</a>
                         <a href="/withrawals" class="{{ $subBase }} {{ $active('withrawals') ? $subActive : $subIdle }}">Withdrawals</a>
                         <a href="/crypto_deposit" class="{{ $subBase }} {{ $active('crypto_deposit') ? $subActive : $subIdle }}">Crypto Deposits</a>
-                        <a href="/user_transfer" class="{{ $subBase }} {{ $active('user_transfer') ? $subActive : $subIdle }}">Transfer Funds</a>
                         <a href="/all_send_tranx" class="{{ $subBase }} {{ $active('all_send_tranx') ? $subActive : $subIdle }}">Sent Transactions</a>
                         <a href="/wallet_finder" class="{{ $subBase }} {{ $active('wallet_finder') ? $subActive : $subIdle }}">Wallet Finder</a>
                     </div>
@@ -103,8 +104,6 @@
                     <div class="mt-1 ml-4 space-y-0.5 border-l border-line pl-3">
                         <a href="/system_config" class="{{ $subBase }} {{ $active('system_config') ? $subActive : $subIdle }}">System Config</a>
                         <a href="/bank_info" class="{{ $subBase }} {{ $active('bank_info') ? $subActive : $subIdle }}">Bank Info</a>
-                        <a href="/access_control" class="{{ $subBase }} {{ $active('access_control') ? $subActive : $subIdle }}">Access Control</a>
-                        <a href="/ip_logs" class="{{ $subBase }} {{ $active('ip_logs') ? $subActive : $subIdle }}">IP Logs</a>
                         <a href="/newsletter" class="{{ $subBase }} {{ $active('newsletter') ? $subActive : $subIdle }}">Newsletter</a>
                     </div>
                 </div>

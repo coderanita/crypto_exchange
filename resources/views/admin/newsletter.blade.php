@@ -42,20 +42,20 @@
                             </thead>
                             <tbody >
                                 <tr>
-                                    <td style="padding:7px "><input type="checkbox" id="select-all-checkbox"  name="select_all" class="form-control"></td>
+                                    <td style="padding:7px "><input type="checkbox" id="select-all-checkbox" name="select_all" class="form-control"></td>
                                    
                                     <td style="padding:7px ">
-                                        <label>Select All</label>
+                                        <label for="select-all-checkbox" style="cursor:pointer; user-select:none;">Select All</label>
                                        
                                     </td>
                                   
                                 </tr>
                               @foreach ($u_info as $user)
                                 <tr>
-                                    <td style="padding:7px "><input type="checkbox" name="checkbox[]" value="{{ $user->id }}" class="form-control"></td>
+                                    <td style="padding:7px "><input type="checkbox" id="checkbox_{{ $user->id }}" name="checkbox[]" value="{{ $user->id }}" class="form-control"></td>
                                    
                                     <td style="padding:7px ">
-                                        <label for="checkbox_{{ $user->id }}">{{ $user->name }} ({{ $user->email }})</label>
+                                        <label for="checkbox_{{ $user->id }}" style="cursor:pointer; user-select:none;">{{ $user->name }} ({{ $user->email }})</label>
                                         <input type="hidden" name="user_ids[]" value="{{ $user->id }}">
                                     
                                     </td>
@@ -113,16 +113,36 @@
 
 </section>
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const selectAllCheckbox = document.getElementById('select-all-checkbox');
-        const checkboxes = document.querySelectorAll('input[name="checkbox[]"]');
+    (function () {
+        function initSelectAll() {
+            const selectAllCheckbox = document.getElementById('select-all-checkbox');
+            if (!selectAllCheckbox) return;
 
-        selectAllCheckbox.addEventListener('change', function () {
-            checkboxes.forEach(function (checkbox) {
-                checkbox.checked = selectAllCheckbox.checked;
+            const getCheckboxes = () => document.querySelectorAll('input[name="checkbox[]"]');
+
+            selectAllCheckbox.addEventListener('change', function () {
+                getCheckboxes().forEach(function (checkbox) {
+                    checkbox.checked = selectAllCheckbox.checked;
+                });
             });
-        });
-    });
+
+            document.addEventListener('change', function (e) {
+                if (e.target && e.target.name === 'checkbox[]') {
+                    const checkboxes = Array.from(getCheckboxes());
+                    const allChecked = checkboxes.length > 0 && checkboxes.every(cb => cb.checked);
+                    const someChecked = checkboxes.some(cb => cb.checked);
+                    selectAllCheckbox.checked = allChecked;
+                    selectAllCheckbox.indeterminate = !allChecked && someChecked;
+                }
+            });
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initSelectAll);
+        } else {
+            initSelectAll();
+        }
+    })();
 </script>
 
 <!-- // Basic form layout section end -->

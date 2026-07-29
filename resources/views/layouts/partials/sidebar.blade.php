@@ -22,7 +22,9 @@
     <div class="flex items-center justify-between gap-2 px-5 h-16 border-b border-line shrink-0">
         <a href="/dashboard" class="flex items-center gap-2.5 min-w-0">
             @if($brandLogo)
-                <img src="{{ asset($brandLogo) }}" alt="{{ $brandName }}" class="h-8 w-auto max-w-[150px] object-contain">
+                <div class="brand-logo-card flex items-center justify-center transition-all">
+                    <img src="{{ asset($brandLogo) }}?v={{ filemtime(public_path($brandLogo)) }}" alt="{{ $brandName }}" class="h-8 max-h-8 w-auto max-w-[170px] object-contain">
+                </div>
             @else
                 <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-gradient shadow-glow">
                     <span class="font-display text-base font-extrabold text-white">{{ strtoupper(substr($brandName,0,1)) }}</span>
@@ -104,8 +106,8 @@
 
     {{-- Footer actions --}}
     <div class="shrink-0 border-t border-line p-3 space-y-1">
-        <a href="https://support.lithiumotc.com/index.php" target="_blank" rel="noopener"
-           class="{{ $linkBase }} {{ $linkIdle }}">
+        <a href="/contact_us" target="_blank"
+           class="{{ $linkBase }} {{ $active('contact_us') ? $linkActive : $linkIdle }}">
             <x-icon name="support" />
             <span>Help / Support</span>
         </a>

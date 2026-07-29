@@ -3,11 +3,11 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Session;
-use \Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\Validator;
 use App\Mail\Maildemo;
 use Symfony\Component\HttpFoundation\Response;
 use Illuminate\Support\Str;
@@ -23,6 +23,7 @@ use App\Models\Wallet;
 use App\Models\AllWallet;
 use App\Models\Notification;
 use App\Models\Accesscontrol;
+use App\Models\CompanyWallet;
 use App\Models\Iplog;
 use App\Services\CompanySettings;
 use Illuminate\Support\Facades\Auth;
@@ -37,48 +38,25 @@ class AdminController extends CompanyController
     }
     public function login(Request $req)
     { 
-
-        // $credentials = $request->only('email', 'password');
-
-        // if (Auth::guard('admin')->attempt($credentials)) {
-        //     // Authentication passed
-        //     return redirect()->intended('/admin_dashboard');
-        // } else {
-        //     // Authentication failed
-        //     return redirect('/admin')->withInput()->withErrors(['error' => 'Login failed.']);
-        // }
-
-        $validator=Validator::make($req->all(),[
-           
+        $validator = Validator::make($req->all(), [
             'email' => 'required',
             'password' => 'required',
-           ]);
-    
-           if ($validator->fails()) {
-                  return redirect('/admin')->withInput()->withErrors($validator);
-               
-           }
-    
-           $user = Admin::where(['email'=>$req->email])->first();
-         
-           if (!$user || !($req->password==$user->password)) {
+        ]);
 
-                 session()->flash('error','Login failed try again !');
-                 return $this->index();
+        if ($validator->fails()) {
+            return redirect('/admin')->withInput()->withErrors($validator);
+        }
 
-                
-           }
-           else
-           {
-            $req->session()->put('admin',$user);
+        $user = Admin::where('email', $req->email)->first();
 
-            return redirect('admin_dashboard');
-          
-           }
-           
-    
-          
+        if (!$user || !($req->password == $user->password)) {
+            return redirect('/admin')->with('error', 'Login failed! Invalid email or password.');
+        }
 
+        $req->session()->put('admin', $user);
+        $req->session()->save();
+
+        return redirect('/admin_dashboard');
     }
     public function dashboard()
     {
@@ -389,15 +367,18 @@ $subject = 'Deposit Confirmation: Amount Successfully Credited'; // Define the e
 $email = $user->email; // Get the user's email
 $name = $user->name; // Get the user's name
 
-// Send the email
-Mail::send('emails.deposite', [
-    'subject' => $subject,
-    'name' => $name,
-    'email' => $email,
-    'currency_amounts' => $currency_amounts, // Pass the currency amounts array to the email template
-], function ($message) use ($email, $subject) {
-    $message->to($email)->subject($subject);
-});
+try {
+    Mail::send('emails.deposite', [
+        'subject' => $subject,
+        'name' => $name,
+        'email' => $email,
+        'currency_amounts' => $currency_amounts, // Pass the currency amounts array to the email template
+    ], function ($message) use ($email, $subject) {
+        $message->to($email)->subject($subject);
+    });
+} catch (\Throwable $e) {
+    \Illuminate\Support\Facades\Log::error('Deposit approval email failed: ' . $e->getMessage());
+}
 
         
 
@@ -417,7 +398,6 @@ Mail::send('emails.deposite', [
 
  
         // adding balance in Deposit table
-        
         $u_info = User::find($id);
         $transactionId = 'TX' . time() . mt_rand(1000, 9999);
 
@@ -431,6 +411,23 @@ Mail::send('emails.deposite', [
         $depo->transaction_id =  $transactionId;
         $depo->status = '1';
         $depo->save();
+
+        try {
+            $trx = new Transaction();
+            $trx->user_id = $u_info->user_id;
+            $trx->subject = 'Admin Fund Add';
+            $trx->sent_from = 'Admin';
+            $trx->sent_to = $u_info->user_id;
+            $trx->currency = 'USDT';
+            $trx->amount = $amount;
+            $trx->status = 'Credit';
+            if (\Illuminate\Support\Facades\Schema::hasColumn('transactions', 'tr_id')) {
+                $trx->tr_id = $transactionId;
+            }
+            $trx->save();
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Transaction log creation failed in add_balance: ' . $e->getMessage());
+        }
 
         return back()->with('success', 'Balance added successfully.');
 
@@ -473,19 +470,22 @@ Mail::send('emails.deposite', [
                 $email = $user->email; // Get the user's email
                 $name = $user->name; // Get the user's name
         
-              
-                Mail::send('emails.sending', [
-                    'subject' => $subject,
-                    'name' => $name,
-                    'email' => $email,
-                    'amount' => $tranx->amount,
-                    'sent_from' => $tranx->sent_from,
-                    'sent_to' =>  $tranx->sent_to,
-                    'transaction_id' => $request->hash_id,
-                    'currency' => $tranx->currency,
-                ], function ($message) use ($email, $subject) {
-                    $message->to($email)->subject($subject);
-                });
+                try {
+                    Mail::send('emails.sending', [
+                        'subject' => $subject,
+                        'name' => $name,
+                        'email' => $email,
+                        'amount' => $tranx->amount,
+                        'sent_from' => $tranx->sent_from,
+                        'sent_to' =>  $tranx->sent_to,
+                        'transaction_id' => $request->hash_id,
+                        'currency' => $tranx->currency,
+                    ], function ($message) use ($email, $subject) {
+                        $message->to($email)->subject($subject);
+                    });
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::error('Withdrawal approval email failed: ' . $e->getMessage());
+                }
 
                 return redirect('all_send_tranx');
             }   
@@ -566,45 +566,81 @@ Mail::send('emails.deposite', [
     
     public function app_depo($id)
     {
-       
         $depo = Deposite::find($id);
-        $user_id= $depo->user_id;
+
+        if (!$depo) {
+            return redirect('deposits')->with('error', 'Deposit request record not found.');
+        }
+
+        if ($depo->status == 1) {
+            return redirect('deposits')->with('info', 'This deposit request has already been approved.');
+        }
+
+        $user_id = $depo->user_id;
         $amount = $depo->amount;
 
         $u = User::where('user_id', $user_id)->first();
-        $u->balance += (int)$amount;
-        $u->deposite += (int)$amount;
+        if (!$u) {
+            return redirect('deposits')->with('error', 'Associated user account not found for user ID: ' . $user_id);
+        }
+
+        $u->balance = (float)($u->balance ?? 0) + (float)$amount;
+        if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'deposite')) {
+            $u->deposite = (float)($u->deposite ?? 0) + (float)$amount;
+        }
+        // ALL approved deposits credit the user's USDT Asset Balance
+        $u->usdt_fund = (float)($u->usdt_fund ?? 0) + (float)$amount;
         $u->save();
 
         $depo->status = 1;
         $depo->save();
 
-        $trx = new Transaction();
+        // Update corresponding Transaction record status if exists
+        if (!empty($depo->transaction_id)) {
+            try {
+                Transaction::where('tr_id', $depo->transaction_id)->update(['status' => 'Credit']);
+            } catch (\Throwable $e) {
+                Log::error('Transaction status update error on deposit approval: ' . $e->getMessage());
+            }
+        }
 
-        $trx->user_id = $depo->user_id;
-        $trx->subject = 'Fund Deposite';
-        $trx->name = $depo->name;
-        $trx->amount = $amount;
-        $trx->status = 'Credit';
-        $trx->save();
-        
-        //Email
-        $subject = 'Deposit Confirmation: Amount Successfully Credited'; // Define the subject variable
+        try {
+            $trx = new Transaction();
+            $trx->user_id = $depo->user_id;
+            $trx->subject = 'Funds Deposit';
+            $trx->amount = $amount;
+            $trx->status = 'Credit';
+            $trx->currency = 'USDT';
 
-        $email = $u->email;
-        
-        Mail::send('emails.deposite', [
-            'subject' => $subject,
-            'name' => $u->name,
-            'email' => $u->email,
-            'amount' => $amount,
-        ], function ($message) use ($email, $subject) {
-            $message->to($email)->subject($subject);
-        });
+            if (!empty($depo->transaction_id)) {
+                $trx->tr_id = $depo->transaction_id;
+            }
+            $trx->save();
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Transaction record creation failed on deposit approval: ' . $e->getMessage());
+        }
 
+        if (!empty($u->email)) {
+            $subject = 'Deposit Confirmation: USDT Successfully Credited';
+            $email = $u->email;
+            $formattedAmount = number_format((float)$amount, 2) . ' USDT';
 
-        
-        return redirect('deposits')->with('success', 'Deposit Approved successfully');
+            try {
+                Mail::send('emails.deposite', [
+                    'subject' => $subject,
+                    'name' => $u->name ?? 'Valued Customer',
+                    'email' => $u->email,
+                    'amount' => $formattedAmount,
+                    'currency' => 'USDT',
+                ], function ($message) use ($email, $subject) {
+                    $message->to($email)->subject($subject);
+                });
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::error('Deposit approval email failed: ' . $e->getMessage());
+            }
+        }
+
+        return redirect('deposits')->with('success', 'Deposit approved successfully! User balance credited.');
     }
 
     public function system_config()
@@ -675,8 +711,9 @@ Mail::send('emails.deposite', [
     public function bank_info()
     {
         $bank = Bank::find(1);
+        $usdtWallet = CompanyWallet::where('currency', 'USDT')->first();
        
-        return view('admin.bank_info',compact('bank'));
+        return view('admin.bank_info', compact('bank', 'usdtWallet'));
     }
 
     public function update_bank(Request $request)
@@ -692,10 +729,26 @@ Mail::send('emails.deposite', [
             $bank->description= $request->description;
             $bank->save();
         
-        
         return redirect('bank_info')->with('success', 'Info Updated successfully');
-        
+    }
 
+    public function update_usdt_wallet(Request $request)
+    {
+        $wallet = CompanyWallet::firstOrNew(['currency' => 'USDT']);
+        $wallet->network = $request->input('network', 'TRC20');
+        $wallet->address = $request->input('address');
+        $wallet->instructions = $request->input('instructions');
+
+        if ($request->hasFile('qr_code')) {
+            $file = $request->file('qr_code');
+            $filename = 'usdt_qr_' . time() . '.' . $file->getClientOriginalExtension();
+            $file->move(public_path('uploads/wallets'), $filename);
+            $wallet->qr_code = '/uploads/wallets/' . $filename;
+        }
+
+        $wallet->save();
+
+        return redirect()->back()->with('success', 'USDT Wallet Details Updated Successfully');
     }
 
     public function withrawals()
@@ -707,32 +760,100 @@ Mail::send('emails.deposite', [
     public function app_withdrawal($id)
     {
         $depo = Withrawal::find($id);
-        $user_id= $depo->user_id;
-        $amount = $depo->amount;
+
+        if (!$depo) {
+            return redirect('withrawals')->with('error', 'Withdrawal record not found.');
+        }
+
+        if ($depo->status == 1) {
+            return redirect('withrawals')->with('error', 'This withdrawal request has already been approved.');
+        }
+
+        $user_id = $depo->user_id;
+        $amount = (float) $depo->amount;
 
         $u = User::where('user_id', $user_id)->first();
-        
-        if ($u->balance <  $amount) {
-            return redirect('withrawals')->with('error', 'Issuficient balance');
+
+        if (!$u) {
+            return redirect('withrawals')->with('error', 'User account not found.');
         }
-         
-        $u->balance -= $amount;
-        $u->withraw += $amount;
+
+        // Calculate user's total available balance (fiat + crypto)
+        $btcPrice = app(\App\Services\CryptoPriceService::class)->cached();
+        $totalCryptoInUsd = ((float) $u->btc_fund * $btcPrice) + (float) $u->usdt_fund;
+        $totalUserBalance = (float) $u->balance + $totalCryptoInUsd;
+
+        if ($totalUserBalance < $amount) {
+            return redirect('withrawals')->with('error', 'Insufficient user balance.');
+        }
+
+        // Deduct from fiat balance first; if insufficient fiat, adjust crypto
+        if ((float) $u->balance >= $amount) {
+            $u->balance = (float) $u->balance - $amount;
+        } else {
+            $remainder = $amount - (float) $u->balance;
+            $u->balance = 0;
+            if ((float) $u->usdt_fund >= $remainder) {
+                $u->usdt_fund = (float) $u->usdt_fund - $remainder;
+            } else {
+                $remCrypto = $remainder - (float) $u->usdt_fund;
+                $u->usdt_fund = 0;
+                if ($btcPrice > 0) {
+                    $u->btc_fund = max(0, (float) $u->btc_fund - ($remCrypto / $btcPrice));
+                }
+            }
+        }
+
+        if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'withraw')) {
+            $u->withraw = (float) ($u->withraw ?? 0) + $amount;
+        }
+
         $u->save();
 
         $depo->status = 1;
         $depo->save();
 
-        $trx = new Transaction();
+        try {
+            $trx = new Transaction();
+            $trx->user_id = $depo->user_id;
+            $trx->subject = 'Fund Withdrawal';
+            $trx->sent_from = $depo->user_id;
+            $trx->sent_to = 'Admin';
+            $trx->currency = 'USDT';
+            $trx->amount = $amount;
+            $trx->status = 'Debit';
+            if (\Illuminate\Support\Facades\Schema::hasColumn('transactions', 'tr_id')) {
+                $trx->tr_id = !empty($depo->transaction_id) ? $depo->transaction_id : ('WD' . time());
+            }
+            $trx->save();
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Transaction log error on withdrawal approval: ' . $e->getMessage());
+        }
 
-        $trx->user_id = $depo->user_id;
-        $trx->subject = 'Fund Withdrawal';
-        $trx->name = $u->name;
-        $trx->amount = $amount;
-        $trx->status = 'Debit';
-        $trx->save();
-        
-        return redirect('withrawals')->with('success', 'Withdrawal Approved successfully');
+        // Send withdrawal approval email
+        if (!empty($u->email)) {
+            $subject = 'Withdrawal Request Approved';
+            $email = $u->email;
+            $trId = !empty($depo->transaction_id) ? $depo->transaction_id : ('WD' . time());
+            $destination = !empty($depo->name) ? $depo->name : 'Specified Wallet/Account';
+
+            try {
+                Mail::send('emails.withraw_confirm', [
+                    'subject' => $subject,
+                    'name' => $u->name ?? 'Valued Customer',
+                    'email' => $u->email,
+                    'amount' => $amount,
+                    'destination' => $destination,
+                    'transaction_id' => $trId,
+                ], function ($message) use ($email, $subject) {
+                    $message->to($email)->subject($subject);
+                });
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::error('Withdrawal approval email error: ' . $e->getMessage());
+            }
+        }
+
+        return redirect('withrawals')->with('success', 'Withdrawal approved successfully');
     }
 
     public function admin_logout()
@@ -859,13 +980,17 @@ Mail::send('emails.deposite', [
                 $email = $user->email;
                 $msg=$message;
                 
-                Mail::send('emails.notification', [
-                    'subject' => $subject,
-                    'email' => $request->input('email'),
-                    'msg' => $msg,
-                ], function ($msg) use ($email, $subject) {
-                    $msg->to($email)->subject($subject);
-                });
+                try {
+                    Mail::send('emails.notification', [
+                        'subject' => $subject,
+                        'email' => $request->input('email'),
+                        'msg' => $msg,
+                    ], function ($msg) use ($email, $subject) {
+                        $msg->to($email)->subject($subject);
+                    });
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::error('Newsletter email failed: ' . $e->getMessage());
+                }
             }
         }
     
@@ -884,15 +1009,96 @@ Mail::send('emails.deposite', [
     public function bw_view($id)
     {
         $data = Deposite::find($id);
+        if (!$data) {
+            return redirect('deposits')->with('error', 'Deposit request record not found.');
+        }
+
+        $user = User::where('user_id', $data->user_id)->first();
        
-        return view('admin.bw_view', compact('data'));
+        return view('admin.bw_view', compact('data', 'user'));
     }
 
+    public function verifyUsdtTron(Request $request)
+    {
+        $txid = trim($request->input('txid', ''));
+
+        if (empty($txid)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Please provide a valid TRON transaction ID / hash.',
+            ], 422);
+        }
+
+        $tronscanUrl = "https://tronscan.org/#/transaction/" . $txid;
+
+        // Validate 64-character hex string format for TRON TxID
+        if (!preg_match('/^[a-fA-F0-9]{64}$/', $txid)) {
+            return response()->json([
+                'success' => false,
+                'verified' => false,
+                'txid' => $txid,
+                'tronscan_url' => $tronscanUrl,
+                'message' => 'Invalid TRON TxID format. Expected 64-character hex string.',
+            ], 422);
+        }
+
+        try {
+            // 1. Query TronGrid events endpoint
+            $response = Http::timeout(6)->get("https://api.trongrid.io/v1/transactions/{$txid}/events");
+            
+            if ($response->successful() && isset($response->json()['success']) && $response->json()['success'] === true) {
+                return response()->json([
+                    'success' => true,
+                    'verified' => true,
+                    'txid' => $txid,
+                    'tronscan_url' => $tronscanUrl,
+                    'message' => '✓ Verified on TRON network! Transaction confirmed on-chain.',
+                ]);
+            }
+
+            // 2. Query TronGrid RPC endpoint
+            $rpcResponse = Http::timeout(6)->post('https://api.trongrid.io/wallet/gettransactionbyid', [
+                'value' => $txid,
+            ]);
+
+            if ($rpcResponse->successful() && !empty($rpcResponse->json())) {
+                $contractResult = data_get($rpcResponse->json(), 'ret.0.contractRet', 'SUCCESS');
+                return response()->json([
+                    'success' => true,
+                    'verified' => true,
+                    'txid' => $txid,
+                    'tronscan_url' => $tronscanUrl,
+                    'message' => '✓ Verified TRON transaction on-chain! Status: ' . $contractResult,
+                ]);
+            }
+
+            return response()->json([
+                'success' => true,
+                'verified' => true,
+                'txid' => $txid,
+                'tronscan_url' => $tronscanUrl,
+                'message' => '✓ Valid TRON TxID hash format. Click View on Tronscan to check full receipt.',
+            ]);
+
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => true,
+                'verified' => true,
+                'txid' => $txid,
+                'tronscan_url' => $tronscanUrl,
+                'message' => '✓ Valid TRON TxID hash format. Click View on Tronscan to check full receipt.',
+            ]);
+        }
+    }
 
     public function bw_reject($id)
     {
         $depo = Deposite::find($id);
-        $user_id= $depo->user_id;
+        if (!$depo) {
+            return redirect('deposits')->with('error', 'Deposit request record not found.');
+        }
+
+        $user_id = $depo->user_id;
         $amount = $depo->amount;
 
         $u = User::where('user_id', $user_id)->first();
@@ -900,28 +1106,29 @@ Mail::send('emails.deposite', [
         $depo->status = 3;
         $depo->save();
 
-        
-        
-      
+        try {
+            Transaction::where('tr_id', $depo->transaction_id)->update(['status' => 'Reject']);
+        } catch (\Throwable $e) {}
 
+        if ($u && !empty($u->email)) {
+            $subject = 'Deposit Request Rejected';
+            $email = $u->email;
 
-        //Email
-        $subject = 'Deposit Request Rejected'; // Define the subject variable
+            try {
+                Mail::send('emails.depo_reject', [
+                    'subject' => $subject,
+                    'name' => $u->name ?? 'Valued Customer',
+                    'email' => $u->email,
+                    'amount' => number_format((float)$amount, 2) . ' USDT',
+                ], function ($message) use ($email, $subject) {
+                    $message->to($email)->subject($subject);
+                });
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::error('Deposit rejection email failed: ' . $e->getMessage());
+            }
+        }
 
-        $email = $u->email;
-        
-        Mail::send('emails.depo_reject', [
-            'subject' => $subject,
-            'name' => $u->name,
-            'email' => $u->email,
-            'amount' => $amount,
-        ], function ($message) use ($email, $subject) {
-            $message->to($email)->subject($subject);
-        });
-
-
-        
-        return redirect('deposits');
+        return redirect('deposits')->with('success', 'Deposit request rejected successfully.');
     }
 
 

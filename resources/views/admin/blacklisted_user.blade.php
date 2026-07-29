@@ -101,7 +101,7 @@
 
                                   </td>
                                   <td>    
-                               ${{number_format($user->balance) }}
+                               {{number_format($user->balance) }} USDT
                                     </td>
                                   <td>
                                       <span class="dropdown">

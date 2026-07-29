@@ -41,9 +41,15 @@ return [
         'api_key' => env('TRANSAK_API_KEY'),
         'api_secret' => env('TRANSAK_API_SECRET'),
         'referrer_domain' => env('TRANSAK_REFERRER_DOMAIN', env('APP_URL')),
-        'token_url' => env('TRANSAK_TOKEN_URL', 'https://api-stg.transak.com/partners/api/v2/refresh-token'),
-        'widget_session_url' => env('TRANSAK_WIDGET_SESSION_URL', 'https://api-gateway-stg.transak.com/api/v2/auth/session'),
-        'order_url' => env('TRANSAK_ORDER_URL', 'https://api-stg.transak.com/partners/api/v2/order'),
+        'token_url' => env('TRANSAK_TOKEN_URL', (env('TRANSAK_ENV', 'staging') === 'production' 
+            ? 'https://api.transak.com/partners/api/v2/refresh-token' 
+            : 'https://api-stg.transak.com/partners/api/v2/refresh-token')),
+        'widget_session_url' => env('TRANSAK_WIDGET_SESSION_URL', (env('TRANSAK_ENV', 'staging') === 'production' 
+            ? 'https://api-gateway.transak.com/api/v2/auth/session' 
+            : 'https://api-gateway-stg.transak.com/api/v2/auth/session')),
+        'order_url' => env('TRANSAK_ORDER_URL', (env('TRANSAK_ENV', 'staging') === 'production' 
+            ? 'https://api.transak.com/partners/api/v2/order' 
+            : 'https://api-stg.transak.com/partners/api/v2/order')),
     ],
 
     'blockonomics' => [

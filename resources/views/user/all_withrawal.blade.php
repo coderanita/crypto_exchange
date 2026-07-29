@@ -26,30 +26,6 @@
         </div>
     @endif
 
-    {{-- Summary --}}
-    <div class="grid gap-5 sm:grid-cols-3 mb-6">
-        <div class="card p-5">
-            <div class="flex items-center gap-3">
-                <span class="grid h-10 w-10 place-items-center rounded-xl bg-primary-soft text-primary"><x-icon name="transfer" class="h-5 w-5"/></span>
-                <p class="text-sm text-muted">Total withdrawn</p>
-            </div>
-            <p class="tnum text-2xl font-display font-bold mt-3">${{ number_format($completedTotal, 2) }}</p>
-        </div>
-        <div class="card p-5">
-            <div class="flex items-center gap-3">
-                <span class="grid h-10 w-10 place-items-center rounded-xl bg-primary-soft text-primary"><x-icon name="book" class="h-5 w-5"/></span>
-                <p class="text-sm text-muted">Total records</p>
-            </div>
-            <p class="tnum text-2xl font-display font-bold mt-3">{{ $data->count() }}</p>
-        </div>
-        <div class="card p-5 flex items-center justify-between">
-            <div>
-                <p class="text-sm text-muted">New withdrawal</p>
-                <p class="text-xs text-faint mt-1">Request a payout</p>
-            </div>
-            <a href="/withraw_funds" class="btn-primary">Withdraw</a>
-        </div>
-    </div>
 
     {{-- Table --}}
     <div class="card overflow-hidden">

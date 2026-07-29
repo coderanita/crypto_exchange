@@ -9,7 +9,15 @@
 @section('page-subtitle', 'Send funds instantly to another user')
 
 @section('content')
-    @php $balance = (float) ($u_info->balance ?? 0); @endphp
+    @php
+        $authUser = $authenticatedUser ?? $u_info ?? null;
+        if (!$authUser && session()->has('s_user')) {
+            $authUser = \App\Models\User::find(session('s_user')['id']);
+        }
+        $btcPrice = app(\App\Services\CryptoPriceService::class)->cached();
+        $cryptoUsd = ((float) ($authUser->btc_fund ?? 0) * $btcPrice) + (float) ($authUser->usdt_fund ?? 0);
+        $balance = (float) ($authUser->balance ?? 0) + $cryptoUsd;
+    @endphp
 
     @if (session('error'))
         <div class="mb-5 flex items-start gap-3 rounded-xl border border-negative/30 bg-negative/10 px-4 py-3 text-sm text-negative">

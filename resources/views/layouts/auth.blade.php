@@ -4,7 +4,7 @@
     $brandLogo = $__cfg->logo ?? null;
 @endphp
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en" class="light">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -17,7 +17,7 @@
         (function () {
             try {
                 var t = localStorage.getItem('ncs-theme');
-                if (t !== 'light' && t !== 'dark') t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+                if (t !== 'light' && t !== 'dark') t = 'light';
                 var r = document.documentElement; r.classList.remove('light','dark'); r.classList.add(t); r.style.colorScheme = t;
             } catch (e) {}
         })();
@@ -39,7 +39,9 @@
 
             <div class="relative flex items-center gap-3">
                 @if($brandLogo)
-                    <img src="{{ asset($brandLogo) }}" alt="{{ $brandName }}" class="h-9 w-auto max-w-[170px] object-contain">
+                    <div class="brand-logo-card flex items-center justify-center transition-all">
+                        <img src="{{ asset($brandLogo) }}?v={{ filemtime(public_path($brandLogo)) }}" alt="{{ $brandName }}" class="h-9 max-h-9 w-auto max-w-[190px] object-contain">
+                    </div>
                 @else
                     <span class="grid h-11 w-11 place-items-center rounded-2xl bg-brand-gradient shadow-glow">
                         <span class="font-display text-lg font-extrabold text-white">{{ strtoupper(substr($brandName,0,1)) }}</span>
@@ -79,13 +81,6 @@
 
         {{-- Form panel --}}
         <main class="relative flex min-h-screen flex-col items-center justify-center px-5 py-10 sm:px-8">
-            {{-- theme toggle --}}
-            <button type="button" data-theme-toggle aria-pressed="true"
-                    class="absolute right-5 top-5 grid h-10 w-10 place-items-center rounded-xl border border-line bg-surface text-muted hover:text-content transition-colors"
-                    aria-label="Toggle theme">
-                <x-icon name="sun" class="h-[18px] w-[18px] hidden dark:block" />
-                <x-icon name="moon" class="h-[18px] w-[18px] block dark:hidden" />
-            </button>
 
             {{-- mobile brand --}}
             <div class="mb-8 flex items-center gap-2.5 lg:hidden">

@@ -79,7 +79,7 @@
                                 <tr>
                                     
                                     <td><strong>Wallet Balance:</strong></td>
-                                    <td><p style="color:green;font-size:25px;font-weight:bold">${{ number_format($data->balance) }}</p></td>
+                                    <td><p style="color:green;font-size:25px;font-weight:bold">{{ number_format($data->balance) }} USDT</p></td>
                                     <td><a href="#" class="btn btn-success" data-toggle="modal" data-target="#addBalanceModal">Add Balance</a></td>
 
                                    
@@ -94,14 +94,14 @@
                                 <tr>
                                     
                                     <td><strong>Total Deposit:</strong></td>
-                                    <td>${{ number_format($data->deposite) }}</td>
+                                    <td>{{ number_format($data->deposite) }} USDT</td>
                                     <td><a href="#" class="btn btn-primary">History</a></td>
                                    
                                 </tr>
                                 <tr>
                                     
                                     <td><strong>Active Deposit:</strong></td>
-                                    <td>$0</td>
+                                    <td>0 USDT</td>
                                     <td><a href="#" class="btn btn-danger">Manage Deposits</a></td>
                                     
                                    
@@ -109,14 +109,14 @@
                                 <tr>
                                     
                                     <td><strong>Total Earning:</strong></td>
-                                    <td>${{ $data->Earning }}</td>
+                                    <td>{{ $data->Earning }} USDT</td>
                                     <td><a href="#" class="btn btn-primary">History</a></td>
                                    
                                 </tr>
                                 <tr>
                                     
                                     <td><strong>Total Withdrawal:</strong></td>
-                                    <td>${{ $data->withraw }}</td>
+                                    <td>{{ $data->withraw }} USDT</td>
                                     <td><a href="#" class="btn btn-primary">History</a>  <a href="#" class="btn btn-danger">Withraw Request</a>  </td>
 
                                    
@@ -124,7 +124,7 @@
                                 <tr>
                                     
                                     <td><strong>Pending Withdrawals:</strong></td>
-                                    <td>$0</td>
+                                    <td>0 USDT</td>
                                     <td><a href="#" class="btn btn-danger">Process Withrawals</a></td>
                                    
                                 </tr>

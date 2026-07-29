@@ -8,17 +8,3 @@ use App\Http\Controllers\Api_admin;
 
 
 Route::get('/user_transfer', [Api_admin::class, 'user_transfer']);
-
-
-
-
-
-
-
-
-
-
-
-
-
-?>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AllWallet;
 use App\Models\Bank;
+use App\Models\CompanyWallet;
 use App\Models\Config;
 use App\Models\Deposite;
 use App\Models\Kyc;
@@ -17,9 +18,11 @@ use App\Models\Withrawal;
 use App\Services\CryptoPriceService;
 use Barryvdh\Snappy\Facades\SnappyPdf as PDF;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Validator;
 use Symfony\Component\HttpFoundation\Response;
@@ -137,6 +140,8 @@ class UserController extends CompanyController
 
         $user->user_id = $randomNumber;
 
+        $user->name = $request->input('name') ?: $request->input('username');
+
         $user->username = $request->input('username');
 
         $user->email = $request->input('email');
@@ -147,151 +152,209 @@ class UserController extends CompanyController
 
         $user->save();
 
-        // Redirect to a success page or return a response
         //EMAIL
-        $subject = 'Email Verification'; // Define the subject variable
-        // $username = 'User123'; // Replace 'User123' with the actual username
-        // $password = 'Password123'; // Replace 'Password123' with the actual password
-        $email = $request->input('email'); // Replace 'Password123' with the actual password
+        $subject = 'Email Verification';
+        $email = $request->input('email');
 
-        Mail::send('emails.verify', [
-            'subject' => $subject,
-            'email' => $request->input('email'),
-            'user_id' => $randomNumber,
-
-        ], function ($message) use ($email, $subject) {
-            $message->to($email)->subject($subject);
-        });
-
-        return redirect()->route('email_verify', ['email' => $email]);
-
+        try {
+            Mail::send('emails.verify', [
+                'subject' => $subject,
+                'email' => $email,
+                'user_id' => $randomNumber,
+            ], function ($message) use ($email, $subject) {
+                $message->to($email)->subject($subject);
+            });
+            return redirect()->route('email_verify', ['email' => $email])
+                ->with('success', 'Verification link sent to ' . $email);
+        } catch (\Throwable $e) {
+            Log::error('Signup verification email error: ' . $e->getMessage());
+            return redirect()->route('email_verify', ['email' => $email])
+                ->with('error', 'Account created, but verification email failed to send: ' . $e->getMessage());
+        }
     }
 
     public function emailVerify(Request $request)
     {
-        $email = $request->query('email');
+        $email = $request->query('email') ?? session('email');
         return view('user.email_verify', compact('email'));
+    }
+
+    public function resendVerification(Request $request)
+    {
+        $email = $request->input('email') ?? $request->query('email');
+
+        if (!$email) {
+            return redirect()->back()->with('error', 'Please provide an email address to resend verification.');
+        }
+
+        $user = User::where('email', $email)->first();
+
+        if (!$user) {
+            return redirect()->back()->with('error', 'No registered account found with that email address.');
+        }
+
+        if (Schema::hasColumn('users', 'verify') && $user->verify == 1) {
+            return redirect('/login')->with('success', 'Your account is already verified! Please sign in.');
+        }
+
+        if (empty($user->user_id)) {
+            $user->user_id = rand(100000, 999999);
+            $user->save();
+        }
+
+        $subject = 'Email Verification';
+
+        try {
+            Mail::send('emails.verify', [
+                'subject' => $subject,
+                'email' => $user->email,
+                'user_id' => $user->user_id,
+            ], function ($message) use ($user, $subject) {
+                $message->to($user->email)->subject($subject);
+            });
+
+            return redirect()->route('email_verify', ['email' => $user->email])
+                ->with('success', 'A new verification link has been sent to ' . $user->email);
+        } catch (\Throwable $e) {
+            Log::error('Resend verification email error: ' . $e->getMessage());
+            return redirect()->route('email_verify', ['email' => $user->email])
+                ->with('error', 'Failed to send email: ' . $e->getMessage());
+        }
     }
 
     public function verify_email($user_id)
     {
-
         $user = User::where('user_id', $user_id)->first();
 
-        if ($user->verify == 0) {
-
-            $user->verify = 1;
-
-            $user->save();
-            // return  $user;
-            return redirect('/signup_continue/' . $user_id);
-
-        } else {
-            return "<div style='padding: 20px; background-color: #d1e7dd; border-left: 5px solid #0f5132; color: #0f5132; font-family: Arial, sans-serif; border-radius: 5px;'>
-            <strong>Success:</strong> Your account is already verified.
-        </div>";
-
+        if (!$user) {
+            return redirect('/login')->with('error', 'Invalid verification link.');
         }
 
+        if (Schema::hasColumn('users', 'verify')) {
+            $user->verify = 1;
+            $user->save();
+        }
+
+        $hasCountry = Schema::hasColumn('users', 'country');
+        $hasPhone = Schema::hasColumn('users', 'phone');
+
+        if (($hasCountry && empty($user->country)) || ($hasPhone && empty($user->phone))) {
+            return redirect('/signup_continue/' . $user_id);
+        } else {
+            return redirect('/login')->with('success', 'Your account has been successfully verified! Please sign in.');
+        }
+    }
+
+    public function showSignupContinue($user_id)
+    {
+        $user = User::where('user_id', $user_id)->first();
+
+        if (!$user) {
+            return redirect('/login')->with('error', 'User account not found.');
+        }
+
+        // If essential profile fields are completed
+        if (!empty($user->country) && !empty($user->phone)) {
+            if ($user->verify == 0) {
+                $user->verify = 1;
+                $user->save();
+            }
+
+            if (session()->has('s_user')) {
+                return redirect('/dashboard');
+            }
+
+            return redirect('/login')->with('success', 'Your profile setup is already complete. Please sign in.');
+        }
+
+        return view('user.signup_continue', ['user_id' => $user_id, 'user' => $user]);
     }
 
     public function signup_continue($user_id, Request $request)
     {
-
         $user = User::where('user_id', $user_id)->first();
 
-        if ($user) {
-
-        } else {
-
+        if (!$user) {
+            return redirect('/login')->with('error', 'User account not found.');
         }
 
         if ($request->hasFile('photo')) {
             $uploadedFile = $request->file('photo');
-
-            // Generate a unique file name
             $fileName = uniqid('photo') . '.' . $uploadedFile->getClientOriginalExtension();
-
-            // Define the storage path relative to the public directory
             $folderPath = 'upload/photo';
-
-            // Move the uploaded file to the storage path
             $storedFilePath = $uploadedFile->move(public_path($folderPath), $fileName);
-
             if ($storedFilePath) {
-                // File moved successfully, update database or perform other operations
-                $user->photo = $folderPath . '/' . $fileName;
-                // Save the $plan object or perform other operations as needed
+                if (Schema::hasColumn('users', 'photo')) {
+                    $user->photo = $folderPath . '/' . $fileName;
+                }
+                if (Schema::hasColumn('users', 'image')) {
+                    $user->image = $folderPath . '/' . $fileName;
+                }
             }
         }
 
         if ($request->hasFile('id_document')) {
             $uploadedFile = $request->file('id_document');
-
-            // Generate a unique file name
             $fileName = uniqid('id_document') . '.' . $uploadedFile->getClientOriginalExtension();
-
-            // Define the storage path relative to the public directory
             $folderPath = 'upload/id_document';
-
-            // Move the uploaded file to the storage path
             $storedFilePath = $uploadedFile->move(public_path($folderPath), $fileName);
-
-            if ($storedFilePath) {
-                // File moved successfully, update database or perform other operations
+            if ($storedFilePath && Schema::hasColumn('users', 'id_document')) {
                 $user->id_document = $folderPath . '/' . $fileName;
-                // Save the $plan object or perform other operations as needed
             }
         }
 
-        $user->name = $request->input('first_name') . ' ' . $request->input('last_name');
+        $firstName = trim($request->input('first_name') ?? '');
+        $lastName = trim($request->input('last_name') ?? '');
+        if ($firstName || $lastName) {
+            if (Schema::hasColumn('users', 'name')) {
+                $user->name = trim($firstName . ' ' . $lastName);
+            }
+        }
 
-        $user->country = $request->input('country');
-        $user->phone = $request->input('phone');
-        $user->dob = $request->input('dob');
-        $user->id_type = $request->input('id_type');
-        $user->address = $request->input('address');
+        if ($request->filled('country') && Schema::hasColumn('users', 'country')) $user->country = $request->input('country');
+        if ($request->filled('phone') && Schema::hasColumn('users', 'phone')) $user->phone = $request->input('phone');
+        if ($request->filled('dob') && Schema::hasColumn('users', 'dob')) $user->dob = $request->input('dob');
+        if ($request->filled('id_type') && Schema::hasColumn('users', 'id_type')) $user->id_type = $request->input('id_type');
+        if ($request->filled('address') && Schema::hasColumn('users', 'address')) $user->address = $request->input('address');
+
+        // Mark user as verified & profile setup complete
+        if (Schema::hasColumn('users', 'verify')) {
+            $user->verify = 1;
+        }
         $user->save();
 
         $request->session()->put('s_user', $user);
         return redirect('/dashboard');
-
     }
 
     public function login(Request $req)
     {
-
         $validator = Validator::make($req->all(), [
-
             'email' => 'required|email',
             'password' => 'required',
-
         ]);
 
-        $user = User::where('email', $req->email)
-
-            ->first();
-
-       
+        $user = User::where('email', $req->email)->first();
 
         if (!$user || !($req->password == $user->password)) {
-
             session()->flash('error', 'Login failed. Please check your credentials.');
             return $this->index();
-
         } else {
-            
-             if ($user->dlt_status == 1) {
-            session()->flash('error', 'User Not Found!.');
-            return $this->index();
-        }
+            if ($user->dlt_status == 1) {
+                session()->flash('error', 'User Not Found!.');
+                return $this->index();
+            }
 
-        if ($user->verify == 0) {
-            return redirect('/signup_continue/' . $user->user_id);
-        }
-        
-        
             $req->session()->put('s_user', $user);
+
+            // Redirect to signup_continue if essential profile fields are missing
+            if (empty($user->country) || empty($user->phone)) {
+                return redirect('/signup_continue/' . $user->user_id);
+            } else if ($user->verify == 0) {
+                // User already completed profile details — update verify flag
+                $user->verify = 1;
+                $user->save();
+            }
 
             //EMAIL
 
@@ -301,15 +364,19 @@ class UserController extends CompanyController
 
             $email = $user->email; // Replace 'Password123' with the actual password
 
-            Mail::send('emails.login', [
-                'subject' => $subject,
-                'user' => $username,
-                'date' => $date,
+            try {
+                Mail::send('emails.login', [
+                    'subject' => $subject,
+                    'user' => $username,
+                    'date' => $date,
 
-                'email' => $email,
-            ], function ($message) use ($email, $subject) {
-                $message->to($email)->subject($subject);
-            });
+                    'email' => $email,
+                ], function ($message) use ($email, $subject) {
+                    $message->to($email)->subject($subject);
+                });
+            } catch (\Throwable $e) {
+                Log::error('Login alert email failed: ' . $e->getMessage());
+            }
 
             return redirect('dashboard');
 
@@ -326,13 +393,35 @@ class UserController extends CompanyController
         
         $btcPrice = $prices->cached();
 
-        $btcFundInUsd = $u_info->btc_fund * $btcPrice;
-        $usdtFundInUsd = $u_info->usdt_fund; 
-        $totalFundsInUsd = $btcFundInUsd + $usdtFundInUsd;
+        $btcFundInUsd = (float) $u_info->btc_fund * $btcPrice;
+        $usdtFundInUsd = (float) $u_info->usdt_fund; 
+        $totalCryptoInUsd = $btcFundInUsd + $usdtFundInUsd;
+        $totalFundsInUsd = $totalCryptoInUsd;
 
-        return view('user.dashboard', compact('u_info', 'trans_data', 'totalFundsInUsd', 'btcPrice'));
+        // Total Account Balance = fiat balance + total USD value of crypto funds
+        $totalAccountBalance = (float) $u_info->balance + $totalCryptoInUsd;
 
+        // Total Approved Deposits = max of user deposite column or sum of all credit transactions
+        if (Schema::hasColumn('transactions', 'status')) {
+            $totalApprovedDeposits = Transaction::where('user_id', $u_info->user_id)
+                ->where('status', 'Credit')
+                ->get()
+                ->sum(function ($t) { return (float) $t->amount; });
+        } else {
+            $totalApprovedDeposits = Transaction::where('user_id', $u_info->user_id)
+                ->where(function ($q) {
+                    $q->where('subject', 'like', '%Deposit%')
+                      ->orWhere('name', 'like', '%Deposit%');
+                })
+                ->get()
+                ->sum(function ($t) { return (float) $t->amount; });
+        }
 
+        if ($totalApprovedDeposits < (float) $u_info->deposite) {
+            $totalApprovedDeposits = (float) $u_info->deposite;
+        }
+
+        return view('user.dashboard', compact('u_info', 'trans_data', 'totalCryptoInUsd', 'totalFundsInUsd', 'totalAccountBalance', 'totalApprovedDeposits', 'btcPrice'));
     }
 
     public function view_all_transaction()
@@ -493,7 +582,7 @@ class UserController extends CompanyController
     {
         $user = $request->attributes->get('authenticated_user');
 
-        if (! in_array($user->id_status, [0, 3], true)) {
+        if (! in_array((int) $user->id_status, [0, 3], true)) {
             return redirect('/authentication');
         }
 
@@ -507,11 +596,11 @@ class UserController extends CompanyController
         $user = $request->attributes->get('authenticated_user');
         $kyc = Kyc::where('user_id', $user->user_id)->first();
 
-        if (! $kyc || ! in_array($user->id_status, [1, 2], true)) {
+        if (! $kyc || ! in_array((int) $user->id_status, [1, 2], true)) {
             return redirect('/authentication')->with('error', 'Submit identity verification before address verification.');
         }
 
-        if (! in_array($user->add_status, [0, 3], true)) {
+        if (! in_array((int) $user->add_status, [0, 3], true)) {
             return redirect('/authentication');
         }
 
@@ -523,7 +612,7 @@ class UserController extends CompanyController
     {
         $user = $request->attributes->get('authenticated_user');
 
-        if (! in_array($user->id_status, [0, 3], true)) {
+        if (! in_array((int) $user->id_status, [0, 3], true)) {
             return redirect('/authentication');
         }
 
@@ -563,11 +652,11 @@ class UserController extends CompanyController
         $user = $request->attributes->get('authenticated_user');
         $kyc = Kyc::where('user_id', $user->user_id)->first();
 
-        if (! $kyc || ! in_array($user->id_status, [1, 2], true)) {
+        if (! $kyc || ! in_array((int) $user->id_status, [1, 2], true)) {
             return redirect('/authentication')->with('error', 'Submit identity verification before address verification.');
         }
 
-        if (! in_array($user->add_status, [0, 3], true)) {
+        if (! in_array((int) $user->add_status, [0, 3], true)) {
             return redirect('/authentication');
         }
 
@@ -707,7 +796,10 @@ class UserController extends CompanyController
 
         $trx->user_id = session('s_user')['user_id'];
         $trx->subject = 'Fund Transfer';
-        $trx->name = $request->input('name');
+        $trx->sent_from = session('s_user')['user_id'];
+        $trx->sent_to = $request->input('user_id');
+        $trx->currency = 'USDT';
+        $trx->tr_id = $transactionId;
         $trx->amount = $amount;
         $trx->status = 'Debit';
         $trx->save();
@@ -718,9 +810,12 @@ class UserController extends CompanyController
 
         $trx->user_id = $request->input('user_id');
         $trx->subject = 'Fund Transfer';
-        $trx->name = session('s_user')['name'];
+        $trx->sent_from = session('s_user')['user_id'];
+        $trx->sent_to = $request->input('user_id');
+        $trx->currency = 'USDT';
+        $trx->tr_id = $transactionId;
         $trx->amount = $amount;
-        $trx->status = 'credit';
+        $trx->status = 'Credit';
         $trx->save();
 
         $data = [
@@ -858,10 +953,15 @@ class UserController extends CompanyController
 
     public function wire_deposite(Request $request)
     {
-        $id = session('s_user')['id'];
-        $u_info = User::find($id);
+        $sUser = session('s_user');
+        if (!$sUser || empty($sUser['id'])) {
+            return redirect('login')->with('error', 'Session expired. Please log in again.');
+        }
 
-        // $transactionId = 'BW' . time() . mt_rand(1000, 9999);
+        $u_info = User::find($sUser['id']);
+        if (!$u_info) {
+            return redirect('login')->with('error', 'User account not found. Please log in again.');
+        }
 
         $depo = new Deposite();
 
@@ -871,32 +971,103 @@ class UserController extends CompanyController
         $depo->pay_mode = 'Bank Wire';
         $depo->notes = $request->input('notes');
 
-        // $user->description = $request->input('description');
-        $depo->transaction_id = $request->input('tranx_id');
+        // User transaction ID or auto-generated reference code
+        $userTxId = trim($request->input('tranx_id') ?? $request->input('transaction_id') ?? '');
+        if (empty($userTxId)) {
+            $userTxId = 'BW' . time() . rand(1000, 9999);
+        }
+        $depo->transaction_id = $userTxId;
+
         $depo->status = '2';
         $depo->bank_name = $request->input('bank_name');
         $depo->acc_number = $request->input('acc_no');
 
-        $uploadedFile = $request->file('depo_proof');
-
-        $fileName = uniqid('depo_proof') . '.' . $uploadedFile->getClientOriginalExtension();
-
-        $folderPath = 'upload/bank_wire';
-
-        $storedFilePath = $uploadedFile->move(public_path($folderPath), $fileName);
-
-        if ($storedFilePath) {
-
-            $img_path = $folderPath . '/' . $fileName;
-
-            $depo->img = $img_path;
-
+        if ($request->hasFile('depo_proof')) {
+            $uploadedFile = $request->file('depo_proof');
+            $fileName = uniqid('depo_proof_') . '.' . $uploadedFile->getClientOriginalExtension();
+            $folderPath = 'upload/bank_wire';
+            $storedFilePath = $uploadedFile->move(public_path($folderPath), $fileName);
+            if ($storedFilePath) {
+                $depo->img = $folderPath . '/' . $fileName;
+            }
         }
 
         $depo->save();
 
-        return redirect('all_deposite')->with('success', 'New Deposit requested has been generated');
+        // Also create entry in Transaction table so ledger tracks it
+        try {
+            $trx = new Transaction();
+            $trx->user_id = $u_info->user_id;
+            $trx->subject = 'Bank Wire Deposit';
+            $trx->amount = $depo->amount;
+            $trx->tr_id = $depo->transaction_id;
+            $trx->sent_from = 'Bank Wire';
+            $trx->sent_to = 'VaultisPay Balance';
+            $trx->currency = 'USD';
+            $trx->status = '2'; // Pending
+            $trx->save();
+        } catch (\Throwable $e) {
+            Log::error('Transaction ledger record creation error (wire_deposite): ' . $e->getMessage());
+        }
 
+        return redirect('all_deposite')->with('success', 'New Deposit request has been generated successfully.');
+    }
+
+    public function manual_usdt_deposit(Request $request)
+    {
+        $sUser = session('s_user');
+        if (!$sUser || empty($sUser['id'])) {
+            return redirect('login')->with('error', 'Session expired. Please log in again.');
+        }
+
+        $u_info = User::find($sUser['id']);
+        if (!$u_info) {
+            return redirect('login')->with('error', 'User account not found. Please log in again.');
+        }
+
+        $request->validate([
+            'amount' => 'required|numeric|min:1',
+            'transaction_id' => 'required|string|max:190',
+        ]);
+
+        $depo = new Deposite();
+        $depo->user_id = $u_info->user_id;
+        $depo->name = $u_info->name;
+        $depo->amount = $request->input('amount');
+        $depo->pay_mode = 'usdttrc20';
+        $depo->transaction_id = trim($request->input('transaction_id'));
+        $depo->notes = $request->input('notes', 'USDT TRC20 Manual Deposit');
+        $depo->status = '2'; // Pending verification
+
+        if ($request->hasFile('depo_proof')) {
+            $uploadedFile = $request->file('depo_proof');
+            $fileName = uniqid('usdt_proof_') . '.' . $uploadedFile->getClientOriginalExtension();
+            $folderPath = 'upload/usdt_deposits';
+            $storedFilePath = $uploadedFile->move(public_path($folderPath), $fileName);
+            if ($storedFilePath) {
+                $depo->img = $folderPath . '/' . $fileName;
+            }
+        }
+
+        $depo->save();
+
+        // Also create entry in Transaction table so ledger tracks it
+        try {
+            $trx = new Transaction();
+            $trx->user_id = $u_info->user_id;
+            $trx->subject = 'USDT TRC20 Deposit';
+            $trx->amount = $depo->amount;
+            $trx->tr_id = $depo->transaction_id;
+            $trx->sent_from = 'USDT TRC20 Wallet';
+            $trx->sent_to = 'VaultisPay Balance';
+            $trx->currency = 'USDT';
+            $trx->status = '2'; // Pending
+            $trx->save();
+        } catch (\Throwable $e) {
+            Log::error('Transaction ledger record creation error (manual_usdt_deposit): ' . $e->getMessage());
+        }
+
+        return redirect('all_deposite')->with('success', 'USDT Deposit request submitted successfully! Admin will verify and credit your balance.');
     }
 
     public function upload_bw_proof(Request $request, $tx_id)
@@ -952,8 +1123,12 @@ class UserController extends CompanyController
         $id = session('s_user')['id'];
         $u_info = User::find($id);
 
-        if ($request->input('amount') > $u_info->balance) {
-            return back()->with('error', 'Insuffient Balance');
+        $btcPrice = app(\App\Services\CryptoPriceService::class)->cached();
+        $totalCryptoInUsd = ((float) $u_info->btc_fund * $btcPrice) + (float) $u_info->usdt_fund;
+        $totalAccountBalance = (float) $u_info->balance + $totalCryptoInUsd;
+
+        if ($request->input('amount') > $totalAccountBalance) {
+            return back()->with('error', 'Insufficient Balance');
         }
 
         $transactionId = 'AD' . time() . mt_rand(1000, 9999);
@@ -1169,31 +1344,51 @@ class UserController extends CompanyController
 
     }
 
+    public function contactUs()
+    {
+        return view('user.contact_us');
+    }
+
     public function contact_Send(Request $request)
     {
+        $request->validate([
+            'name'    => 'required|string|max:255',
+            'email'   => 'required|email|max:255',
+            'subject' => 'required|string|max:255',
+            'message' => 'required|string|max:5000',
+        ]);
+
         $company = Config::first();
 
-        $subject = 'Message from Client Portal Form'; // Define the subject variable
-
-        // Replace 'Password123' with the actual password
-
-        $name = $request->input('name');
+        $name    = $request->input('name');
         $c_email = $request->input('email');
-        $phone = $request->input('phone');
+        $phone   = $request->input('phone') ?: 'N/A';
         $subject = $request->input('subject');
-        $msg = $request->input('message');
-        $email = $company->email;
+        $msg     = $request->input('message');
 
-        $content = "Name: $name\nEmail: $c_email\nPhone: $phone\nSubject: $subject \nMessage:\n$msg";
+        $adminEmail = ($company && !empty($company->email)) ? $company->email : env('MAIL_FROM_ADDRESS', 'admin@vaultispay.com');
 
-        Mail::raw($content, function ($message) use ($email, $subject) {
-            $message->to($email) // Replace with the recipient's email address
-                ->subject($subject)
-                ->replyTo($email);
-        });
+        $content = "VaultisPay Contact Form Submission:\n\n"
+                 . "Sender Name: $name\n"
+                 . "Sender Email: $c_email\n"
+                 . "Phone Number: $phone\n"
+                 . "Subject: $subject\n\n"
+                 . "Message Content:\n$msg\n\n"
+                 . "-----------------------------------\n"
+                 . "Submission Timestamp: " . now()->toDateTimeString() . "\n"
+                 . "Sender IP: " . $request->ip();
 
-        return back()->with('success', 'Email Sent Successfully');
+        try {
+            Mail::raw($content, function ($message) use ($adminEmail, $c_email, $name, $subject) {
+                $message->to($adminEmail)
+                    ->subject("VaultisPay Support Inquiry: $subject")
+                    ->replyTo($c_email, $name);
+            });
+        } catch (\Throwable $e) {
+            Log::error('VaultisPay contact form email alert failed: ' . $e->getMessage());
+        }
 
+        return back()->with('success', 'Thank you for reaching out to VaultisPay! Your message has been sent to our support team and we will get back to you shortly.');
     }
 
     public function test(Request $request)

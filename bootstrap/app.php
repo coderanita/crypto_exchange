@@ -11,7 +11,15 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        //
+        $middleware->trustProxies(at: '*');
+        $middleware->validateCsrfTokens(except: [
+            'admin_login',
+            '/admin_login',
+            'login',
+            '/login',
+            'signup',
+            '/signup',
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

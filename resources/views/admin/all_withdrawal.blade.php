@@ -62,7 +62,7 @@
                               <tr>
                                   {{-- <td>{{ $data->user_id }}</td> --}}
                                   <td>{{ $data->name }}</td>
-                                  <td>$ {{ $data->amount }}</td>
+                                  <td>{{ $data->amount }} USDT</td>
                                  
                                   {{-- <td>{{ $data->description }}</td> --}}
                                   <td>{{ $data->transaction_id }}</td> 
@@ -71,7 +71,7 @@
                                     @if ($data->status==0)
                                     <span class="badge border-warning warning badge-border">Pending!</span>
                                       
-                                        <a href="app_withdrawal/{{ $data->id }}" class="btn btn-sm btn-primary" id="approve_btn">Approved</a>
+                                        <a href="/app_withdrawal/{{ $data->id }}" class="btn btn-sm btn-primary" id="approve_btn">Approve</a>
                                     @else
                                     
                                         <span class="badge border-success success badge-border">Success</span>

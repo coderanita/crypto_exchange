@@ -5,7 +5,15 @@
 @section('page-subtitle', 'Request a withdrawal from your balance')
 
 @section('content')
-    @php $balance = (float) ($user->balance ?? 0); @endphp
+    @php
+        $authUser = $authenticatedUser ?? $user ?? null;
+        if (!$authUser && session()->has('s_user')) {
+            $authUser = \App\Models\User::find(session('s_user')['id']);
+        }
+        $btcPrice = app(\App\Services\CryptoPriceService::class)->cached();
+        $cryptoUsd = ((float) ($authUser->btc_fund ?? 0) * $btcPrice) + (float) ($authUser->usdt_fund ?? 0);
+        $balance = (float) ($authUser->balance ?? 0) + $cryptoUsd;
+    @endphp
 
     @if (session('error'))
         <div class="mb-5 flex items-start gap-3 rounded-xl border border-negative/30 bg-negative/10 px-4 py-3 text-sm text-negative">
@@ -42,7 +50,7 @@
                 {{-- Amount --}}
                 <div>
                     <div class="flex items-center justify-between mb-1.5">
-                        <label for="amount" class="field-label mb-0">Amount (USD)</label>
+                        <label for="amount" class="field-label mb-0">Amount (USDT)</label>
                         <button type="button" id="max-btn" class="text-xs font-semibold text-primary hover:underline">Max</button>
                     </div>
                     <input type="number" step="0.01" min="1" name="amount" id="amount" placeholder="0.00"
@@ -65,7 +73,7 @@
         <div class="relative overflow-hidden rounded-3xl p-6 bg-brand-gradient shadow-glow-lg h-fit">
             <div class="absolute -top-12 -right-10 h-40 w-40 rounded-full bg-white/15 blur-2xl"></div>
             <p class="text-white/80 text-sm font-medium">Available balance</p>
-            <p class="tnum text-white text-3xl sm:text-4xl font-display font-extrabold mt-2">${{ number_format($balance, 2) }}</p>
+            <p class="tnum text-white text-3xl sm:text-4xl font-display font-extrabold mt-2">{{ number_format($balance, 2) }} USDT</p>
             <div class="mt-6 space-y-3 text-sm text-white/85">
                 <div class="flex items-center gap-2"><x-icon name="shield" class="h-4 w-4"/> Secured & insured custody</div>
                 <div class="flex items-center gap-2"><x-icon name="transfer" class="h-4 w-4"/> Fast global settlement</div>

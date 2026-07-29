@@ -11,8 +11,8 @@
 
     @include('emails._button', ['url' => $base . '/verify/' . $user_id, 'label' => 'Verify my email'])
 
-    <p style="margin:22px 0 0;font-size:13px;color:#9aa0b4;">If the button doesn’t work, copy and paste this link into your browser:</p>
-    <p style="margin:6px 0 0;font-size:13px;word-break:break-all;"><a href="{{ $base }}/verify/{{ $user_id }}" style="color:#8b7ff9;text-decoration:none;">{{ $base }}/verify/{{ $user_id }}</a></p>
+    <p style="margin:22px 0 0;font-size:13px;color:#5b6070;">If the button doesn’t work, copy and paste this link into your browser:</p>
+    <p style="margin:6px 0 0;font-size:13px;word-break:break-all;"><a href="{{ $base }}/verify/{{ $user_id }}" style="color:#07128f;text-decoration:none;">{{ $base }}/verify/{{ $user_id }}</a></p>
 
-    <p style="margin:24px 0 0;font-size:13px;color:#6b7188;">If you didn’t create this account, you can safely ignore this email.</p>
+    <p style="margin:24px 0 0;font-size:13px;color:#8b90a3;">If you didn’t create this account, you can safely ignore this email.</p>
 @endsection

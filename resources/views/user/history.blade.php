@@ -18,86 +18,25 @@
     @endphp
 
     {{-- Summary --}}
-    <div class="grid gap-5 sm:grid-cols-3 mb-6">
+    <div class="grid gap-5 sm:grid-cols-2 mb-6">
         <div class="card p-5">
             <div class="flex items-center gap-3">
                 <span class="grid h-10 w-10 place-items-center rounded-xl bg-positive/15 text-positive"><x-icon name="arrow-up-right" class="h-5 w-5 rotate-180"/></span>
                 <p class="text-sm text-muted">Total credited</p>
             </div>
-            <p class="tnum text-2xl font-display font-bold mt-3 text-positive">+${{ number_format($credited, 2) }}</p>
+            <p class="tnum text-2xl font-display font-bold mt-3 text-positive">+{{ number_format($credited, 2) }} USDT</p>
         </div>
         <div class="card p-5">
             <div class="flex items-center gap-3">
                 <span class="grid h-10 w-10 place-items-center rounded-xl bg-negative/15 text-negative"><x-icon name="arrow-up-right" class="h-5 w-5"/></span>
                 <p class="text-sm text-muted">Total debited</p>
             </div>
-            <p class="tnum text-2xl font-display font-bold mt-3">-${{ number_format($debited, 2) }}</p>
-        </div>
-        <div class="card p-5 flex items-center justify-between">
-            <div>
-                <p class="text-sm text-muted">{{ $data->count() }} transactions</p>
-                <p class="text-xs text-faint mt-1">Download a full statement</p>
-            </div>
-            <a href="/export_history" class="btn-outline">
-                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-                Export PDF
-            </a>
+            <p class="tnum text-2xl font-display font-bold mt-3">-{{ number_format($debited, 2) }} USDT</p>
         </div>
     </div>
 
-    @if($cardOrders->isNotEmpty())
-        <div class="card mb-6 overflow-hidden">
-            <div class="flex flex-col gap-3 border-b border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                    <p class="eyebrow mb-1">Card purchases</p>
-                    <h2 class="font-semibold">Transak Bitcoin orders</h2>
-                    <p class="mt-1 text-xs text-muted">Fiat purchases delivered to your linked BTC wallet.</p>
-                </div>
-                <a href="/deposite_funds" class="btn-outline text-xs">Buy Bitcoin</a>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-sm">
-                    <thead>
-                        <tr class="bg-surface text-left text-xs uppercase tracking-wider text-muted">
-                            <th class="px-5 py-3 font-semibold">Purchase</th>
-                            <th class="px-5 py-3 font-semibold">Order reference</th>
-                            <th class="px-5 py-3 font-semibold">BTC received</th>
-                            <th class="px-5 py-3 font-semibold">Date</th>
-                            <th class="px-5 py-3 text-right font-semibold">Status</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-line">
-                        @foreach($cardOrders as $cardOrder)
-                            @php
-                                $cardComplete = $cardOrder->status === 'COMPLETED';
-                                $cardFailed = in_array($cardOrder->status, ['FAILED', 'CANCELLED', 'EXPIRED', 'REFUNDED', 'SESSION_FAILED'], true);
-                            @endphp
-                            <tr class="hover:bg-surface transition-colors">
-                                <td class="px-5 py-4">
-                                    <div class="flex items-center gap-3">
-                                        <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary">
-                                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
-                                        </span>
-                                        <div>
-                                            <p class="font-medium">{{ $cardOrder->fiat_currency }} {{ number_format((float) $cardOrder->fiat_amount, 2) }}</p>
-                                            <p class="mt-0.5 text-xs text-muted">Debit / credit card</p>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td class="px-5 py-4 font-mono text-xs text-muted">{{ $cardOrder->transak_order_id ?: $cardOrder->partner_order_id }}</td>
-                                <td class="px-5 py-4 font-semibold tnum">{{ $cardOrder->crypto_amount ? number_format((float) $cardOrder->crypto_amount, 8).' BTC' : 'Pending' }}</td>
-                                <td class="px-5 py-4 whitespace-nowrap text-muted tnum">{{ $cardOrder->created_at->format('M d, Y · H:i') }}</td>
-                                <td class="px-5 py-4 text-right"><span class="{{ $cardComplete ? 'badge-positive' : ($cardFailed ? 'badge-negative' : 'badge-warning') }}">{{ str_replace('_', ' ', $cardOrder->status) }}</span></td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    @endif
-
-    {{-- Filter bar --}}
-    <div class="card overflow-hidden">
+    {{-- Filter bar & Table --}}
+    <div class="card overflow-hidden w-full">
         <div class="flex flex-col gap-3 border-b border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
             <div class="relative sm:w-64">
                 <span class="pointer-events-none absolute inset-y-0 left-0 grid w-10 place-items-center text-faint"><x-icon name="search" class="h-4 w-4"/></span>
@@ -126,21 +65,41 @@
                     </thead>
                     <tbody class="divide-y divide-line">
                         @foreach ($data as $t)
-                            @php $st = $statusStyles[$t->status] ?? ['badge-muted', 'text-content', '']; @endphp
+                            @php
+                                $st = $statusStyles[$t->status] ?? ['badge-muted', 'text-content', ''];
+                                $rawCurr = strtoupper($t->currency ?: 'USDT');
+                                if (in_array($rawCurr, ['USDTTRC20', 'USDT-TRC20', 'USDT', 'BANK WIRE', 'BANK_WIRE', 'USD'])) {
+                                    $currDisp = 'USDT';
+                                } elseif (in_array($rawCurr, ['BTC', 'BITCOIN'])) {
+                                    $currDisp = 'BTC';
+                                } elseif (in_array($rawCurr, ['ETH', 'ETHEREUM'])) {
+                                    $currDisp = 'ETH';
+                                } else {
+                                    $currDisp = $rawCurr;
+                                }
+                                $rawAmt = (float) $t->amount;
+                                if ($currDisp === 'BTC') {
+                                    $dispAmt = ($rawAmt > 2) ? number_format($rawAmt / ($btcPrice ?? 64350), 6) . ' BTC' : number_format($rawAmt, 6) . ' BTC';
+                                } elseif ($currDisp === 'ETH') {
+                                    $dispAmt = ($rawAmt > 10) ? number_format($rawAmt / 3400, 4) . ' ETH' : number_format($rawAmt, 4) . ' ETH';
+                                } else {
+                                    $dispAmt = number_format($rawAmt, 2) . ' USDT';
+                                }
+                            @endphp
                             <tr class="tx-row hover:bg-surface transition-colors"
                                 data-status="{{ $t->status }}"
-                                data-search="{{ strtolower(($t->subject ?? '') . ' ' . ($t->tr_id ?? '') . ' ' . ($t->currency ?? '')) }}">
+                                data-search="{{ strtolower(($t->subject ?? '') . ' ' . ($t->tr_id ?? '') . ' ' . $currDisp) }}">
                                 <td class="px-5 py-4">
                                     <div class="flex items-center gap-3">
                                         <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary"><x-icon name="transfer" class="h-4 w-4"/></span>
                                         <div class="min-w-0">
                                             <p class="font-medium truncate">{{ $t->subject ?: 'Transaction' }}</p>
-                                            @if($t->currency)<p class="text-xs text-muted uppercase">{{ $t->currency }}</p>@endif
+                                            <p class="text-xs text-muted uppercase font-bold tracking-wider mt-0.5">{{ $currDisp }}</p>
                                         </div>
                                     </div>
                                 </td>
                                 <td class="px-5 py-4 font-mono text-xs text-muted whitespace-nowrap">{{ $t->tr_id ?: '—' }}</td>
-                                <td class="px-5 py-4 font-semibold tnum {{ $st[1] }}">{{ $st[2] }}${{ number_format((float) $t->amount, 2) }}</td>
+                                <td class="px-5 py-4 font-semibold tnum {{ $st[1] }}">{{ $st[2] }}{{ $dispAmt }}</td>
                                 <td class="px-5 py-4 text-muted whitespace-nowrap tnum">{{ \Carbon\Carbon::parse($t->created_at)->format('M d, Y · H:i') }}</td>
                                 <td class="px-5 py-4 text-right"><span class="{{ $st[0] }}">{{ $t->status }}</span></td>
                             </tr>

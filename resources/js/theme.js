@@ -15,8 +15,7 @@ export function getStoredTheme() {
 export function resolveTheme() {
     const stored = getStoredTheme();
     if (stored === 'light' || stored === 'dark') return stored;
-    // No explicit choice yet: honour the OS, but default to dark.
-    return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    return 'light';
 }
 
 export function applyTheme(theme) {
@@ -49,13 +48,7 @@ function init() {
         el.addEventListener('click', toggleTheme);
     });
 
-    // Follow OS changes only while the user hasn't made an explicit choice.
-    if (!document.documentElement.dataset.ncsThemeMedia) {
-        document.documentElement.dataset.ncsThemeMedia = 'true';
-        window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
-            if (!getStoredTheme()) applyTheme(resolveTheme());
-        });
-    }
+
 }
 
 if (document.readyState === 'loading') {

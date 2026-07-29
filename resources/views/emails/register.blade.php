@@ -2,7 +2,7 @@
 @php
     $company = \App\Models\Config::first();
     $base = rtrim($company->url ?? env('APP_URL') ?? '', '/');
-    $co = $company->name ?? 'our platform';
+    $co = config('app.name') ?? ($company->name ?? 'BRICS');
 @endphp
 
 @section('title', 'Welcome to ' . $co)
@@ -13,7 +13,7 @@
     <p style="margin:0 0 16px;">Hi {{ $username ?? 'there' }},</p>
     <p style="margin:0 0 16px;">Your account has been created successfully. You now have everything you need to buy, store, send and grow your digital assets — all in one secure place.</p>
 
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0;background-color:#161a26;border:1px solid rgba(255,255,255,0.07);border-radius:14px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0;background-color:#f3f4f6;border:1px solid rgba(0,0,0,0.08);border-radius:14px;">
         <tr><td style="padding:2px 20px;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                 @include('emails._row', ['label' => 'Username', 'value' => e($username ?? '—')])

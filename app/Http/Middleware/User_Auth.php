@@ -33,6 +33,18 @@ class User_Auth
         $request->attributes->set('authenticated_user', $user);
         View::share('authenticatedUser', $user);
 
+        $hasCountry = \Illuminate\Support\Facades\Schema::hasColumn('users', 'country');
+        $hasPhone = \Illuminate\Support\Facades\Schema::hasColumn('users', 'phone');
+
+        if (($hasCountry && empty($user->country)) || ($hasPhone && empty($user->phone))) {
+            if (!$request->is('user_logout')) {
+                if ($request->expectsJson()) {
+                    return response()->json(['error' => 'Profile incomplete', 'redirect' => '/signup_continue/' . $user->user_id], 403);
+                }
+                return redirect('/signup_continue/' . $user->user_id);
+            }
+        }
+
         return $next($request);
     }
 }

@@ -49,7 +49,7 @@
                               <tr>
                                   {{-- <td>{{ $data->user_id }}</td> --}}
                                   <td>{{ $data->name }}</td>
-                                  <td>$ {{ $data->amount }}</td>
+                                  <td>{{ $data->amount }} USDT</td>
                                   <td>{{ $data->pay_mode }}</td>
                                   {{-- <td>{{ $data->description }}</td> --}}
                                   <td>{{ $data->transaction_id }}</td> 

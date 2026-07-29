@@ -27,42 +27,19 @@
         {{ session('error') }}
     </div>
 @endif
-      <div class="card">
-          <div class="card-head">
-              <div class="card-header">
-                  <h4 class="card-title">All Users</h4>
-                  <a class="heading-elements-toggle"><i class="ft-ellipsis-h font-medium-3"></i></a>
-                  <div class="heading-elements">
-                      
-                      <a href="/add_user" class="btn btn-primary btn-sm"><i class="ft-plus white"></i> Add User</a>
-                      {{-- <span class="dropdown">
-                          <button id="btnSearchDrop1" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="true" class="btn btn-warning dropdown-toggle dropdown-menu-right btn-sm"><i class="ft-download-cloud white"></i></button>
-                          <span aria-labelledby="btnSearchDrop1" class="dropdown-menu mt-1 dropdown-menu-right">
-                              <a href="#" class="dropdown-item"><i class="ft-upload"></i> Import</a>
-                              <a href="#" class="dropdown-item"><i class="ft-download"></i> Export</a>
-                              <a href="#" class="dropdown-item"><i class="ft-shuffle"></i> Find Duplicate</a>
-                          </span>
-                      </span> --}}
-                      
-                  </div>
-              </div>
-          </div>
-          
-          
-          <div class="card-header">
-   
-    <input type="text" id="search" class="form-control" placeholder="Search by name">
-    <a class="heading-elements-toggle"><i class="ft-ellipsis-h font-medium-3"></i></a>
-    <div class="heading-elements">
-        <a href="/add_user" class="btn btn-primary btn-sm"><i class="ft-plus white"></i> Add User</a>
+
+<div class="card">
+    <div class="card-head">
+        <div class="card-header">
+            <h4 class="card-title">All Users</h4>
+        </div>
     </div>
-</div>
-
-
-          <div class="card-content">
-              <div class="card-body">
-                  <!-- Task List table -->
-                  <div class="table-responsive">
+    <div class="card-header">
+        <input type="text" id="search" class="form-control" placeholder="Search by name">
+    </div>
+    <div class="card-content">
+        <div class="card-body">
+            <div class="table-responsive">
                       <table id="users-contacts" class="table table-white-space table-bordered row-grouping display no-wrap icheck table-middle" >
                           <thead>
                               <tr>
@@ -104,7 +81,7 @@
                                 {{ $user->email }}
                               </td>
                               <td class="text-center">
-                                ${{ number_format($user->btc_fund + $user->eth_fund + $user->usdt_fund) }}
+                                {{ number_format($user->btc_fund + $user->eth_fund + $user->usdt_fund) }} USDT
                               </td>
                               <td>
                                 @if ($user->status == 'Active')
@@ -216,9 +193,7 @@
                               </div>
                             </div>
                           @endforeach
-                            
                           </tbody>
-                         
                       </table>
                      
                   </div>
@@ -228,8 +203,6 @@
                     </ul>
                 </nav>
               </div>
-             
-            
           </div>
       </div>
   </div>
@@ -240,18 +213,11 @@
     </div>
   </div>
 
-
-
-
-
-
-
-
 <script>
 document.getElementById('search').addEventListener('input', function() {
     const searchTerm = this.value;
 
-    fetch(`{{ route('search.users') }}?search=${searchTerm}`)
+    fetch('/admin/search-users?search=' + encodeURIComponent(searchTerm))
         .then(response => response.json())
         .then(data => {
             const userList = document.getElementById('user-list');

@@ -9,8 +9,8 @@ class Admin_Auth
 {
     public function handle(Request $request, Closure $next)
     {
-        if ($request->session()->has('admin')) {
-            return $next($request); // Admin session exists, allow access
+        if ($request->session()->has('admin') || session()->has('admin')) {
+            return $next($request);
         }
 
         // Admin session not found, redirect to login

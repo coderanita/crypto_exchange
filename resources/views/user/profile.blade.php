@@ -32,55 +32,21 @@
     @endif
 
     {{-- Profile header --}}
-    <div class="card overflow-hidden mb-6">
-        <div class="h-24 bg-brand-gradient relative">
-            <div class="absolute -top-6 -right-6 h-28 w-28 rounded-full bg-white/15 blur-2xl"></div>
-        </div>
-        <div class="px-6 pb-6 -mt-10">
-            <div class="flex flex-wrap items-end gap-4">
-                <img src="{{ $avatar }}" alt="" class="h-20 w-20 rounded-2xl object-cover ring-4 ring-bg-elev">
-                <div class="flex-1 min-w-0 pb-1">
-                    <h2 class="text-xl font-bold truncate">{{ $data->name ?: 'Your name' }}</h2>
-                    <p class="text-sm text-muted truncate">{{ $data->email }}</p>
+    <div class="card p-6 sm:p-8 mb-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+            <div class="flex flex-col sm:flex-row sm:items-center gap-5">
+                <img src="{{ $avatar }}" alt="" class="h-24 w-24 rounded-full object-cover border border-line shrink-0">
+                <div class="min-w-0">
+                    <h2 class="text-2xl font-bold text-content">{{ $data->name ?: 'Your name' }}</h2>
+                    <p class="text-sm text-muted mt-1">{{ $data->email }}</p>
                 </div>
-                <div class="flex items-center gap-2 pb-1">
-                    <span class="badge-muted font-mono">ID #{{ $data->user_id }}</span>
-                    @if(($data->status ?? '') === 'Active')<span class="badge-positive">● Active</span>@endif
-                </div>
+            </div>
+            <div class="flex items-center gap-2.5">
+                <span class="badge-muted font-mono text-xs">ID #{{ $data->user_id }}</span>
+                @if(($data->status ?? '') === 'Active')<span class="badge-positive">● Active</span>@endif
             </div>
         </div>
     </div>
-
-    @if(($cardOrders ?? collect())->isNotEmpty())
-        <div class="card mb-6 overflow-hidden">
-            <div class="flex items-center justify-between gap-4 border-b border-line px-5 py-4">
-                <div>
-                    <h3 class="font-semibold">Recent card purchases</h3>
-                    <p class="mt-1 text-xs text-muted">Bitcoin orders paid through Transak.</p>
-                </div>
-                <a href="/history" class="text-xs font-semibold text-primary hover:text-accent">View all</a>
-            </div>
-            <div class="grid gap-px bg-line sm:grid-cols-2 xl:grid-cols-5">
-                @foreach($cardOrders as $cardOrder)
-                    @php
-                        $cardComplete = $cardOrder->status === 'COMPLETED';
-                        $cardFailed = in_array($cardOrder->status, ['FAILED', 'CANCELLED', 'EXPIRED', 'REFUNDED', 'SESSION_FAILED'], true);
-                    @endphp
-                    <div class="bg-bg-elev p-4">
-                        <div class="flex items-start justify-between gap-2">
-                            <span class="grid h-8 w-8 place-items-center rounded-lg bg-primary-soft text-primary">
-                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
-                            </span>
-                            <span class="h-2 w-2 rounded-full {{ $cardComplete ? 'bg-positive' : ($cardFailed ? 'bg-negative' : 'bg-warning') }}" title="{{ str_replace('_', ' ', $cardOrder->status) }}"></span>
-                        </div>
-                        <p class="mt-3 font-semibold tnum">{{ $cardOrder->fiat_currency }} {{ number_format((float) $cardOrder->fiat_amount, 2) }}</p>
-                        <p class="mt-1 text-xs text-muted">{{ $cardOrder->crypto_amount ? number_format((float) $cardOrder->crypto_amount, 8).' BTC' : str_replace('_', ' ', strtolower($cardOrder->status)) }}</p>
-                        <p class="mt-2 text-[11px] text-faint">{{ $cardOrder->created_at->format('M d, Y') }}</p>
-                    </div>
-                @endforeach
-            </div>
-        </div>
-    @endif
 
     <div class="grid gap-6 lg:grid-cols-3">
         {{-- Personal information --}}

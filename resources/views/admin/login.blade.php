@@ -69,8 +69,8 @@
                     </div>
                 @endif
 
-                <form action="/admin_login" method="post" class="space-y-5" novalidate>
-                    {{ csrf_field() }}
+                <form action="{{ url('/admin_login') }}" method="post" class="space-y-5" novalidate>
+                    @csrf
                     <div>
                         <label for="email" class="field-label">Email</label>
                         <div class="relative">

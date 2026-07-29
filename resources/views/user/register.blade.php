@@ -19,7 +19,7 @@
         </div>
     @endif
 
-    <form action="/signup" method="post" class="space-y-4" id="signup-form" novalidate>
+    <form action="{{ url('/signup') }}" method="post" class="space-y-4" id="signup-form" novalidate>
         @csrf
 
         {{-- Username --}}
@@ -90,8 +90,8 @@
                 <input id="checkbox-policy-input" type="checkbox" required
                        class="mt-0.5 h-4 w-4 shrink-0 rounded border-line bg-bg-elev text-primary focus:ring-2 focus:ring-[var(--c-primary-ring)]">
                 <span class="text-xs text-muted leading-relaxed">
-                    I agree with the <a href="/contact_us" class="text-primary hover:underline">Terms of Use</a>
-                    and <a href="/contact_us" class="text-primary hover:underline">Privacy Policy</a>.
+                    I agree with the <a href="/terms" class="text-primary hover:underline" target="_blank">Terms of Use</a>
+                    and <a href="/privacy" class="text-primary hover:underline" target="_blank">Privacy Policy</a>.
                 </span>
             </label>
             <label class="flex items-start gap-3 cursor-pointer">

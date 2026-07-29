@@ -104,8 +104,40 @@
       </div>
   </div>
 
-  
- 
+  <div class="row mt-4">
+      <div class="col-md-12">
+          <div class="card border-danger" style="border: 1px solid #ff4961;">
+              <div class="card-header bg-danger text-white" style="background-color: #ff4961 !important;">
+                  <h4 class="card-title text-white mb-0" style="color: #fff !important;"><i class="fa fa-exclamation-triangle"></i> Fresh Build / Danger Zone</h4>
+              </div>
+              <div class="card-content collapse show">
+                  <div class="card-body">
+                      <p class="text-danger font-weight-bold" style="color: #ff4961;">
+                          <strong>Warning:</strong> Clearing the database will wipe all registered user accounts, transaction histories, deposits, withdrawals, and KYC verifications. Admin login credentials and company settings will remain intact for a fresh client installation.
+                      </p>
+                      
+                      <form action="/admin/reset_database" method="post" id="reset-db-form">
+                          @csrf
+                          <button type="button" class="btn btn-danger" onclick="confirmDatabaseReset()" style="background-color: #ff4961; border-color: #ff4961;">
+                              <i class="fa fa-trash"></i> Reset Database for Fresh Build
+                          </button>
+                      </form>
+                  </div>
+              </div>
+          </div>
+      </div>
+  </div>
+
+  <script>
+      function confirmDatabaseReset() {
+          if (confirm("ATTENTION: Are you sure you want to RESET THE DATABASE for a fresh build?\n\nThis will permanently remove all users, deposits, withdrawals, and transaction records.")) {
+              if (confirm("FINAL CONFIRMATION:\n\nThis action cannot be undone. Click OK to wipe user/transactional data and create a fresh build.")) {
+                  document.getElementById('reset-db-form').submit();
+              }
+          }
+      }
+  </script>
+
 </section>
 <!-- // Basic form layout section end -->
       </div>

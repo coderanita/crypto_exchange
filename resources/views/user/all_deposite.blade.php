@@ -21,30 +21,6 @@
         </div>
     @endif
 
-    {{-- Summary --}}
-    <div class="grid gap-5 sm:grid-cols-3 mb-6">
-        <div class="card p-5">
-            <div class="flex items-center gap-3">
-                <span class="grid h-10 w-10 place-items-center rounded-xl bg-primary-soft text-primary"><x-icon name="wallet" class="h-5 w-5"/></span>
-                <p class="text-sm text-muted">Total approved</p>
-            </div>
-            <p class="tnum text-2xl font-display font-bold mt-3">${{ number_format($approvedTotal, 2) }}</p>
-        </div>
-        <div class="card p-5">
-            <div class="flex items-center gap-3">
-                <span class="grid h-10 w-10 place-items-center rounded-xl bg-primary-soft text-primary"><x-icon name="book" class="h-5 w-5"/></span>
-                <p class="text-sm text-muted">Total records</p>
-            </div>
-            <p class="tnum text-2xl font-display font-bold mt-3">{{ $data->count() }}</p>
-        </div>
-        <div class="card p-5 flex items-center justify-between">
-            <div>
-                <p class="text-sm text-muted">Make a deposit</p>
-                <p class="text-xs text-faint mt-1">Add funds to your account</p>
-            </div>
-            <a href="/deposite_funds" class="btn-primary"><x-icon name="plus" class="h-4 w-4"/> Deposit</a>
-        </div>
-    </div>
 
     {{-- Table --}}
     <div class="card overflow-hidden">
@@ -68,8 +44,14 @@
                             @php $st = $statusMap[(int) $depo->status] ?? ['Unknown', 'badge-muted']; @endphp
                             <tr class="hover:bg-surface transition-colors">
                                 <td class="px-5 py-4 font-mono text-xs text-muted whitespace-nowrap">{{ $depo->transaction_id ?: '—' }}</td>
-                                <td class="px-5 py-4 font-semibold tnum">${{ number_format((float) $depo->amount, 2) }}</td>
-                                <td class="px-5 py-4 whitespace-nowrap">{{ $depo->pay_mode ?: '—' }}</td>
+                                <td class="px-5 py-4 font-semibold tnum">{{ number_format((float) $depo->amount, 2) }} USDT</td>
+                                <td class="px-5 py-4 whitespace-nowrap">
+                                    @if(strtolower($depo->pay_mode) === 'usdttrc20')
+                                        <span class="inline-flex items-center gap-1.5 font-semibold text-positive"><x-icon name="shield" class="h-3.5 w-3.5"/> USDT (TRC-20)</span>
+                                    @else
+                                        {{ $depo->pay_mode ?: '—' }}
+                                    @endif
+                                </td>
                                 <td class="px-5 py-4 text-muted whitespace-nowrap tnum">{{ \Carbon\Carbon::parse($depo->created_at)->format('M d, Y · H:i') }}</td>
                                 <td class="px-5 py-4 text-right"><span class="{{ $st[1] }}">{{ $st[0] }}</span></td>
                             </tr>

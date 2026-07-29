@@ -19,6 +19,18 @@
             <p class="mt-1 font-semibold text-primary break-all">{{ $email }}</p>
         @endif
 
+        @if(session('success'))
+            <div class="mt-4 p-3 rounded-xl bg-positive/10 border border-positive/20 text-positive text-sm font-medium">
+                {{ session('success') }}
+            </div>
+        @endif
+
+        @if(session('error'))
+            <div class="mt-4 p-3 rounded-xl bg-negative/10 border border-negative/20 text-negative text-sm font-medium">
+                {{ session('error') }}
+            </div>
+        @endif
+
         <p class="text-muted mt-4 text-sm leading-relaxed">
             Click the link in that email to activate your account and continue setting up your profile.
         </p>
@@ -35,8 +47,15 @@
 
         {{-- Actions --}}
         <div class="mt-7 space-y-3">
-            <a href="{{ request()->fullUrl() }}" class="btn-gradient w-full py-3 text-[15px]">Resend email</a>
-            <a href="/login" class="btn-ghost w-full py-3 text-sm">Back to sign in</a>
+            <form action="{{ route('resend_verification') }}" method="POST">
+                @csrf
+                <input type="hidden" name="email" value="{{ $email }}">
+                <button type="submit" class="btn-gradient w-full py-3 text-[15px] inline-flex items-center justify-center gap-2">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                    Resend email
+                </button>
+            </form>
+            <a href="/login" class="btn-ghost w-full py-3 text-sm block">Back to sign in</a>
         </div>
     </div>
 @endsection

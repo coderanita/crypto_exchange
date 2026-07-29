@@ -14,6 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 class BlockonomicsController extends Controller
 {
@@ -39,13 +40,14 @@ class BlockonomicsController extends Controller
         $providedSecret = (string) $request->query('secret');
 
         if ($configuredSecret === '' || ! hash_equals($configuredSecret, $providedSecret)) {
+            Log::warning('Blockonomics callback secret mismatch.', ['configured' => $configuredSecret, 'provided' => $providedSecret]);
             return response()->json(['message' => 'Invalid callback secret.'], 403);
         }
 
         $validated = $request->validate([
-            'txid' => ['required', 'regex:/^[a-fA-F0-9]{64}$/'],
+            'txid' => ['required', 'string', 'max:255'],
             'addr' => ['required', 'string', 'max:155'],
-            'value' => ['required', 'integer', 'min:1'],
+            'value' => ['required', 'numeric', 'min:0'],
             'status' => ['required', 'integer', 'in:0,1,2'],
         ]);
 
@@ -100,7 +102,7 @@ class BlockonomicsController extends Controller
             $transaction->user_id = $wallet->user_id;
             $transaction->subject = 'Funds Deposit';
             $transaction->status = 'Credit';
-            $transaction->amount = $usdAmount;
+            $transaction->amount = $btcAmount;
             $transaction->currency = 'BTC';
             $transaction->tr_id = $validated['txid'];
             $transaction->sent_from = $validated['addr'];
@@ -117,6 +119,27 @@ class BlockonomicsController extends Controller
             $notification->user_id = $wallet->user_id;
             $notification->message = 'Your BTC deposit of '.number_format($btcAmount, 8).' BTC was confirmed.';
             $notification->save();
+
+            // Send confirmation email to user
+            if (!empty($user->email)) {
+                $subject = 'Deposit Confirmation: BTC Amount Credited';
+                $email = $user->email;
+                $formattedAmount = number_format($btcAmount, 8) . ' BTC' . ($usdAmount > 0 ? ' ($' . number_format($usdAmount, 2) . ')' : '');
+
+                try {
+                    Mail::send('emails.deposite', [
+                        'subject' => $subject,
+                        'name' => $user->name ?? 'Valued Customer',
+                        'email' => $user->email,
+                        'amount' => $formattedAmount,
+                        'currency' => 'BTC',
+                    ], function ($message) use ($email, $subject) {
+                        $message->to($email)->subject($subject);
+                    });
+                } catch (\Throwable $e) {
+                    Log::error('Blockonomics deposit email error: ' . $e->getMessage());
+                }
+            }
 
             $payment->credited_at = now();
             $payment->status = 2;

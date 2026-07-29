@@ -19,7 +19,7 @@
     $balanceLabel = $balanceLabel ?? null; // e.g. "0.606 BTC" — pages may pass this
 @endphp
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en" class="light">
 <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -37,7 +37,7 @@
             try {
                 var t = localStorage.getItem('ncs-theme');
                 if (t !== 'light' && t !== 'dark') {
-                    t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+                    t = 'light';
                 }
                 var r = document.documentElement;
                 r.classList.remove('light', 'dark'); r.classList.add(t); r.style.colorScheme = t;

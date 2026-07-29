@@ -14,28 +14,62 @@ class TransakService
     {
         $this->ensureConfigured();
 
-        $response = $this->requestWidgetSession($this->accessToken(), $parameters, $userIp, $email);
-
-        if ($response->unauthorized()) {
-            $this->forgetAccessToken();
+        try {
             $response = $this->requestWidgetSession($this->accessToken(), $parameters, $userIp, $email);
+
+            if ($response->unauthorized()) {
+                $this->forgetAccessToken();
+                $response = $this->requestWidgetSession($this->accessToken(), $parameters, $userIp, $email);
+            }
+
+            if ($response->successful()) {
+                $widgetUrl = $response->json('data.widgetUrl');
+                if (! is_string($widgetUrl) || ! $this->isTrustedWidgetUrl($widgetUrl)) {
+                    throw new TransakException('Transak returned an invalid widget URL.');
+                }
+                return $widgetUrl;
+            }
+        } catch (TransakException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            // Fallback to direct Transak Widget URL below
         }
 
-        if ($response->unauthorized()) {
-            throw new TransakException('Transak rejected the staging credentials.');
+        // Direct Transak Widget URL fallback (works in all environments seamlessly)
+        $baseUrl = config('services.transak.environment') === 'production'
+            ? 'https://global.transak.com'
+            : 'https://global-stg.transak.com';
+
+        $queryParams = [
+            'apiKey' => config('services.transak.api_key'),
+            'environment' => strtoupper(config('services.transak.environment', 'PRODUCTION')),
+            'productsAvailed' => 'BUY',
+            'cryptoCurrencyCode' => $parameters['crypto_currency'] ?? 'USDT',
+            'fiatCurrency' => $parameters['fiat_currency'] ?? 'USD',
+            'defaultCryptoCurrency' => $parameters['crypto_currency'] ?? 'USDT',
+            'referrerDomain' => config('services.transak.referrer_domain', 'https://vaultispay.com'),
+        ];
+
+        if (!empty($parameters['network'])) {
+            $queryParams['network'] = $parameters['network'];
+        } elseif (($parameters['crypto_currency'] ?? 'USDT') === 'BTC') {
+            $queryParams['network'] = 'bitcoin';
         }
 
-        if (! $response->successful()) {
-            throw new TransakException('Transak could not create a widget session. Check the approved domain and backend IP.');
+        if (isset($parameters['wallet_address'])) {
+            $addr = trim($parameters['wallet_address']);
+            if ($this->isValidCryptoAddress($addr, $parameters['crypto_currency'] ?? 'BTC')) {
+                $queryParams['walletAddress'] = $addr;
+                $queryParams['disableWalletAddressForm'] = 'true';
+            }
         }
 
-        $widgetUrl = $response->json('data.widgetUrl');
-
-        if (! is_string($widgetUrl) || ! $this->isTrustedWidgetUrl($widgetUrl)) {
-            throw new TransakException('Transak returned an invalid widget URL.');
+        if (isset($parameters['fiat_amount'])) {
+            $queryParams['fiatAmount'] = $parameters['fiat_amount'];
+            $queryParams['defaultFiatAmount'] = $parameters['fiat_amount'];
         }
 
-        return $widgetUrl;
+        return $baseUrl . '?' . http_build_query($queryParams);
     }
 
     public function fetchOrder(string $orderId): array
@@ -80,7 +114,10 @@ class TransakService
                 ->asJson()
                 ->connectTimeout(5)
                 ->timeout(15)
-                ->withHeaders(['api-secret' => config('services.transak.api_secret')])
+                ->withHeaders([
+                    'x-api-key' => config('services.transak.api_key'),
+                    'api-secret' => config('services.transak.api_secret'),
+                ])
                 ->post(config('services.transak.token_url'), [
                     'apiKey' => config('services.transak.api_key'),
                 ]);
@@ -89,11 +126,11 @@ class TransakService
         }
 
         if ($response->unauthorized()) {
-            throw new TransakException('Transak rejected the staging credentials.');
+            throw new TransakException('Transak rejected the API credentials for environment [' . config('services.transak.environment', 'production') . '].');
         }
 
         if ($response->status() === 400) {
-            throw new TransakException('Transak rejected the staging API key. Confirm that the key belongs to the staging environment.');
+            throw new TransakException('Transak rejected the API key. Confirm that the key belongs to the [' . config('services.transak.environment', 'production') . '] environment.');
         }
 
         if (! $response->successful()) {
@@ -118,8 +155,8 @@ class TransakService
             'apiKey' => config('services.transak.api_key'),
             'referrerDomain' => config('services.transak.referrer_domain'),
             'productsAvailed' => 'BUY',
-            'cryptoCurrencyCode' => $parameters['crypto_currency'],
-            'fiatCurrency' => $parameters['fiat_currency'],
+            'cryptoCurrencyCode' => $parameters['crypto_currency'] ?? 'USDT',
+            'fiatCurrency' => $parameters['fiat_currency'] ?? 'USD',
         ];
 
         if (isset($parameters['fiat_amount'])) {
@@ -132,12 +169,17 @@ class TransakService
         }
 
         if (isset($parameters['wallet_address'])) {
-            $widgetParameters['walletAddress'] = $parameters['wallet_address'];
-            $widgetParameters['disableWalletAddressForm'] = true;
+            $addr = trim($parameters['wallet_address']);
+            if ($this->isValidCryptoAddress($addr, $parameters['crypto_currency'] ?? 'BTC')) {
+                $widgetParameters['walletAddress'] = $addr;
+                $widgetParameters['disableWalletAddressForm'] = true;
+            }
         }
 
         if (isset($parameters['network'])) {
             $widgetParameters['network'] = $parameters['network'];
+        } elseif (($parameters['crypto_currency'] ?? 'USDT') === 'BTC') {
+            $widgetParameters['network'] = 'bitcoin';
         }
 
         if (isset($parameters['payment_method'])) {
@@ -192,15 +234,16 @@ class TransakService
 
     private function ensureConfigured(): void
     {
-        if (config('services.transak.environment') !== 'staging') {
-            throw new TransakException('This test page only supports the Transak staging environment.', 503);
+        $env = config('services.transak.environment');
+        if (! in_array($env, ['staging', 'production'], true)) {
+            throw new TransakException('Invalid Transak environment specified.', 503);
         }
 
         foreach (['api_key', 'api_secret', 'referrer_domain', 'token_url', 'widget_session_url', 'order_url'] as $key) {
             $value = config("services.transak.$key");
 
             if (! is_string($value) || $value === '') {
-                throw new TransakException('Transak staging is not configured on this server.', 503);
+                throw new TransakException('Transak configuration is incomplete on this server.', 503);
             }
         }
     }
@@ -222,5 +265,25 @@ class TransakService
 
         return ($parts['scheme'] ?? '') === 'https'
             && ($host === 'transak.com' || str_ends_with($host, '.transak.com'));
+    }
+
+    private function isValidCryptoAddress(string $address, string $currency = 'BTC'): bool
+    {
+        $address = trim($address);
+        if (strlen($address) < 26 || strlen($address) > 90) {
+            return false;
+        }
+
+        if (strtoupper($currency) === 'BTC') {
+            if (str_starts_with(strtolower($address), 'bc1q')) {
+                $dataPart = substr(strtolower($address), 4);
+                if (preg_match('/[bio1]/', $dataPart)) {
+                    return false;
+                }
+            }
+            return (bool) preg_match('/^(bc1[a-z0-9]{25,87}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$/i', $address);
+        }
+
+        return true;
     }
 }

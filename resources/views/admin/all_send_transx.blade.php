@@ -60,7 +60,7 @@
                                  <td>
     {{ $data->user?->name ?? 'NULL' }} <p style="font-size:10px">({{ $data->created_at }})</p>
 </td>
-                                  <td>$ {{ $data->amount }}</td>
+                                  <td>{{ $data->amount }} USDT</td>
                                   
                                   <td><span style="font-size:10px;font-weight:bold">From:</span><br>{{ $data->sent_from }} <br><br> <span style="font-size:10px;font-weight:bold">To:</span><br>{{ $data->sent_to }}  <br><br> <span style="font-size:10px;font-weight:bold">Transaction ID:</span><br>{{ $data->tr_id }}</td> 
                                 

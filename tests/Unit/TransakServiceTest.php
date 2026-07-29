@@ -127,7 +127,7 @@ class TransakServiceTest extends TestCase
         ]);
 
         $this->expectException(TransakException::class);
-        $this->expectExceptionMessage('Confirm that the key belongs to the staging environment.');
+        $this->expectExceptionMessage('Confirm that the key belongs to');
 
         app(TransakService::class)->createWidgetUrl([
             'crypto_currency' => 'BTC',
